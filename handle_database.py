@@ -18,6 +18,12 @@ TABLES = {
     'xp_category_settings': ('category_id', 'multiplier'),
     'locales': ('user_id', 'locale'),
     'alert_channel': ('id', 'channel_id'),
+    'quote_channels': ('guild_id', 'channel_id'),
+    'quotes': (
+        'id', 'guild_id', 'quoted_user_id', 'quoted_name', 'quoted_username',
+        'avatar_url', 'text', 'creator_id', 'comment', 'message_link', 'style',
+        'color', 'created_at',
+    ),
 }
 
 UPSERT = "INSERT INTO {table} ({columns}) VALUES ({placeholders}) " \
@@ -479,6 +485,105 @@ async def set_locale(cursor, user_id, locale):
         _upsert_sql('locales', ('user_id', 'locale'), 'user_id'),
         (int(user_id), str(locale)),
     )
+
+
+# ========== quotes ========== #
+
+QUOTE_COLUMNS = (
+    'id', 'guild_id', 'quoted_user_id', 'quoted_name', 'quoted_username',
+    'avatar_url', 'text', 'creator_id', 'comment', 'message_link', 'style',
+    'color', 'created_at',
+)
+
+
+def _quote_row(row):
+    return dict(zip(QUOTE_COLUMNS, row)) if row else None
+
+
+async def get_quote_channel(cursor, guild_id):
+    await cursor.execute(
+        "SELECT channel_id FROM quote_channels WHERE guild_id = ?",
+        (_db_id(guild_id),),
+    )
+    row = await cursor.fetchone()
+    return row[0] if row else None
+
+
+async def set_quote_channel(cursor, guild_id, channel_id):
+    await cursor.execute(
+        _upsert_sql('quote_channels', ('guild_id', 'channel_id'), 'guild_id'),
+        (_db_id(guild_id), _db_id(channel_id)),
+    )
+
+
+async def add_quote(
+    cursor,
+    guild_id,
+    quoted_user_id,
+    quoted_name,
+    quoted_username,
+    avatar_url,
+    text,
+    creator_id,
+    comment=None,
+    message_link=None,
+    style='left',
+    color='gold',
+):
+    """Insert a quote and return its generated id."""
+    await cursor.execute(
+        "INSERT INTO quotes "
+        "(guild_id, quoted_user_id, quoted_name, quoted_username, avatar_url, "
+        " text, creator_id, comment, message_link, style, color) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            _db_id(guild_id),
+            None if quoted_user_id is None else _db_id(quoted_user_id),
+            str(quoted_name),
+            None if quoted_username is None else str(quoted_username),
+            None if avatar_url is None else str(avatar_url),
+            str(text),
+            _db_id(creator_id),
+            None if comment is None else str(comment),
+            None if message_link is None else str(message_link),
+            str(style) if style else 'left',
+            str(color) if color else 'gold',
+        ),
+    )
+    return cursor.lastrowid
+
+
+async def get_quote(cursor, quote_id, guild_id):
+    await cursor.execute(
+        f"SELECT {', '.join(QUOTE_COLUMNS)} FROM quotes WHERE id = ? AND guild_id = ?",
+        (_db_id(quote_id), _db_id(guild_id)),
+    )
+    return _quote_row(await cursor.fetchone())
+
+
+async def get_random_quote(cursor, guild_id, quoted_user_id=None):
+    """Return a random guild quote, optionally restricted to one quoted user."""
+    if quoted_user_id is None:
+        where = "WHERE guild_id = ?"
+        params = (_db_id(guild_id),)
+    else:
+        where = "WHERE guild_id = ? AND quoted_user_id = ?"
+        params = (_db_id(guild_id), _db_id(quoted_user_id))
+    await cursor.execute(
+        f"SELECT {', '.join(QUOTE_COLUMNS)} FROM quotes "
+        f"{where} ORDER BY RANDOM() LIMIT 1",
+        params,
+    )
+    return _quote_row(await cursor.fetchone())
+
+
+async def delete_quote(cursor, quote_id, guild_id):
+    """Delete a quote from one guild. Return True when a row was removed."""
+    await cursor.execute(
+        "DELETE FROM quotes WHERE id = ? AND guild_id = ?",
+        (_db_id(quote_id), _db_id(guild_id)),
+    )
+    return cursor.rowcount > 0
 
 
 # ========== generic table dumps ========== #

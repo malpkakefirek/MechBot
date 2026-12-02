@@ -10,6 +10,7 @@ backoff = "^1.10.0"
 flask = "^2.0.0"
 py-cord = "^2.2.2"
 MarkupSafe = "2.0.1"
+Pillow = "^10.0.0"
 
 [tool.poetry.dev-dependencies]
 

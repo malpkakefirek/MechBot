@@ -81,7 +81,45 @@ TABLE_DEFINITIONS = (
         channel_id INTEGER NOT NULL
     )
     """,
+    """
+    CREATE TABLE IF NOT EXISTS quote_channels (
+        guild_id INTEGER PRIMARY KEY,
+        channel_id INTEGER NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS quotes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        guild_id INTEGER NOT NULL,
+        quoted_user_id INTEGER,
+        quoted_name TEXT NOT NULL,
+        quoted_username TEXT,
+        avatar_url TEXT,
+        text TEXT NOT NULL,
+        creator_id INTEGER NOT NULL,
+        comment TEXT,
+        message_link TEXT,
+        style TEXT NOT NULL DEFAULT 'left',
+        color TEXT NOT NULL DEFAULT 'gold',
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )
+    """,
 )
+
+QUOTE_INDEX = "CREATE INDEX IF NOT EXISTS idx_quotes_guild_id ON quotes(guild_id)"
+
+QUOTE_MIGRATIONS = (
+    ("style", "ALTER TABLE quotes ADD COLUMN style TEXT NOT NULL DEFAULT 'left'"),
+    ("color", "ALTER TABLE quotes ADD COLUMN color TEXT NOT NULL DEFAULT 'gold'"),
+)
+
+
+def _migrate_quote_style_columns(cursor):
+    """Add quote style/color columns to databases created by older versions."""
+    columns = {row[1] for row in cursor.execute("PRAGMA table_info(quotes)")}
+    for column, statement in QUOTE_MIGRATIONS:
+        if column not in columns:
+            cursor.execute(statement)
 
 
 def create_tables(conn):
@@ -89,6 +127,8 @@ def create_tables(conn):
     cursor = conn.cursor()
     for definition in TABLE_DEFINITIONS:
         cursor.execute(definition)
+    cursor.execute(QUOTE_INDEX)
+    _migrate_quote_style_columns(cursor)
     conn.commit()
     cursor.close()
 

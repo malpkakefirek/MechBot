@@ -640,5 +640,165 @@
             "pl": "Brak wpisów do wyświetlenia.",
             "en": "No entries to display."
         }
+    },
+    "quote": {
+        "group": {
+            "description": {
+                "en": "Create and browse stylized quotes",
+                "pl": "Twórz i przeglądaj stylizowane cytaty"
+            }
+        },
+        "create": {
+            "description": {
+                "en": "Create a stylized quote",
+                "pl": "Stwórz stylizowany cytat"
+            },
+            "options": {
+                "text": {
+                    "en": "Text of the quote",
+                    "pl": "Treść cytatu"
+                },
+                "user": {
+                    "en": "Member the quote comes from (defaults to you)",
+                    "pl": "Członek, którego dotyczy cytat (domyślnie Ty)"
+                },
+                "custom_name": {
+                    "en": "Custom quoted person instead of a member",
+                    "pl": "Własna nazwa osoby cytowanej zamiast członka"
+                },
+                "comment": {
+                    "en": "Optional comment shown under the quote",
+                    "pl": "Opcjonalny komentarz wyświetlany pod cytatem"
+                }
+            },
+            "texts": {
+                "confirmation": {
+                    "en": "Created quote #%s: %s",
+                    "pl": "Utworzono cytat #%s: %s"
+                }
+            }
+        },
+        "get": {
+            "description": {
+                "en": "Get a quote by its id",
+                "pl": "Pokaż cytat po jego numerze"
+            },
+            "options": {
+                "id": {
+                    "en": "Id of the quote",
+                    "pl": "Numer cytatu"
+                }
+            }
+        },
+        "random": {
+            "description": {
+                "en": "Get a random quote from this server",
+                "pl": "Losowy cytat z tego serwera"
+            },
+            "options": {
+                "user": {
+                    "en": "Only show quotes from this member",
+                    "pl": "Pokaż tylko cytaty tego członka"
+                }
+            }
+        },
+        "set_channel": {
+            "description": {
+                "en": "Set the channel where quotes are posted (admin only)",
+                "pl": "Ustaw kanał, na który wysyłane są cytaty (tylko administrator)"
+            },
+            "options": {
+                "channel": {
+                    "en": "Quote channel (this channel by default)",
+                    "pl": "Kanał cytatów (domyślnie ten kanał)"
+                }
+            },
+            "texts": {
+                "response": {
+                    "en": "Quote channel set to %s",
+                    "pl": "Kanał cytatów ustawiony na %s"
+                }
+            }
+        },
+        "context": {
+            "name": {
+                "en": "Quote message",
+                "pl": "Cytuj wiadomość"
+            },
+            "description": {
+                "en": "Turn this message into a quote",
+                "pl": "Zamień tę wiadomość w cytat"
+            },
+            "confirmation": {
+                "en": "Created quote #%s: %s",
+                "pl": "Utworzono cytat #%s: %s"
+            }
+        },
+        "button": {
+            "remove": {
+                "en": "Remove Quote",
+                "pl": "Usuń cytat"
+            }
+        },
+        "embed": {
+            "title": {
+                "en": "Quote #%s",
+                "pl": "Cytat #%s"
+            },
+            "creator": {
+                "en": "Quoted by %s",
+                "pl": "Cytat utworzony przez %s"
+            },
+            "comment": {
+                "en": "Comment: %s",
+                "pl": "Komentarz: %s"
+            },
+            "link": {
+                "en": "[Jump to the original message](%s)",
+                "pl": "[Przejdź do oryginalnej wiadomości](%s)"
+            },
+            "removal_notice": {
+                "en": "Quote #%s was removed by %s",
+                "pl": "Cytat #%s został usunięty przez %s"
+            }
+        },
+        "errors": {
+            "not_found": {
+                "en": "Quote #%s not found on this server.",
+                "pl": "Nie znaleziono cytatu #%s na tym serwerze."
+            },
+            "no_quotes": {
+                "en": "There are no quotes on this server yet.",
+                "pl": "Na tym serwerze nie ma jeszcze żadnych cytatów."
+            },
+            "no_user_quotes": {
+                "en": "There are no quotes from %s on this server yet.",
+                "pl": "Na tym serwerze nie ma jeszcze żadnych cytatów od %s."
+            },
+            "no_text": {
+                "en": "The message has no text to quote.",
+                "pl": "Ta wiadomość nie ma tekstu, który można zacytować."
+            },
+            "ambiguous_author": {
+                "en": "Provide either a member or custom text, not both.",
+                "pl": "Podaj członka albo własną nazwę, nie oba naraz."
+            },
+            "no_channel": {
+                "en": "Could not find the configured quote channel.",
+                "pl": "Nie znaleziono skonfigurowanego kanału cytatów."
+            },
+            "already_removed": {
+                "en": "This quote has already been removed.",
+                "pl": "Ten cytat został już usunięty."
+            },
+            "no_permission": {
+                "en": "You can't remove this quote. Only its creator, the quoted member, or an administrator can do that.",
+                "pl": "Nie możesz usunąć tego cytatu. Może to zrobić tylko twórca cytatu, cytowana osoba lub administrator."
+            },
+            "invalid_quote": {
+                "en": "Could not identify the quote to remove.",
+                "pl": "Nie udało się rozpoznać cytatu do usunięcia."
+            }
+        }
     }
 }
