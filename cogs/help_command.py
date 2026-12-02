@@ -60,7 +60,7 @@ class Help(discord.Cog):
     ):
         prefix = "/"
         secondary_prefix = "$"
-        version = "beta 2.2"
+        version = "beta 2.3"
 
         async with aiosqlite.connect('mechbot.db', timeout=10) as conn:
             async with conn.cursor() as cursor:
