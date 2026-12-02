@@ -350,6 +350,7 @@ async def set_alert_channel(cursor, channel_id):
 
 SHOP_SELECT = "SELECT name, price, role_id, description, returnable FROM shop"
 
+
 async def get_shop(cursor):
     await cursor.execute(SHOP_SELECT)
     return _shop_rows(await cursor.fetchall())
