@@ -104,6 +104,35 @@ TABLE_DEFINITIONS = (
         created_at TEXT NOT NULL DEFAULT (datetime('now'))
     )
     """,
+    """
+    CREATE TABLE IF NOT EXISTS snowball_players (
+        guild_id INTEGER NOT NULL,
+        user_id INTEGER NOT NULL,
+        normal_balls INTEGER NOT NULL DEFAULT 0,
+        yellow_balls INTEGER NOT NULL DEFAULT 0,
+        ice_balls INTEGER NOT NULL DEFAULT 0,
+        points INTEGER NOT NULL DEFAULT 0,
+        gathered_total INTEGER NOT NULL DEFAULT 0,
+        thrown_total INTEGER NOT NULL DEFAULT 0,
+        attacks_count INTEGER NOT NULL DEFAULT 0,
+        wins INTEGER NOT NULL DEFAULT 0,
+        losses INTEGER NOT NULL DEFAULT 0,
+        has_shovel INTEGER NOT NULL DEFAULT 0 CHECK (has_shovel IN (0, 1)),
+        wall_inventory INTEGER NOT NULL DEFAULT 0,
+        wall_durability INTEGER NOT NULL DEFAULT 0,
+        last_gather_at TEXT,
+        freeze_until TEXT,
+        PRIMARY KEY (guild_id, user_id)
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS snowball_targets (
+        guild_id INTEGER NOT NULL,
+        attacker_id INTEGER NOT NULL,
+        target_id INTEGER NOT NULL,
+        PRIMARY KEY (guild_id, attacker_id, target_id)
+    )
+    """,
 )
 
 QUOTE_INDEX = "CREATE INDEX IF NOT EXISTS idx_quotes_guild_id ON quotes(guild_id)"

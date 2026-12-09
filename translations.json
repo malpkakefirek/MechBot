@@ -359,7 +359,7 @@
             "description": {
                 "pl": "Edytuj rzeczy w sklepie (tylko dla adminów). Zostaw pustą opcję aby zatrzymać stare ustawienia"
             },
-            "options": { 
+            "options": {
                 "action": {
                     "pl": "Co chcesz zrobić?"
                 },
@@ -611,6 +611,12 @@
             "description": {
                 "pl": "Komendy związane z systemem xp"
             }
+        },
+        "snowball": {
+            "description": {
+                "en": "Winter snowball minigame",
+                "pl": "Zimowa gra w śnieżki"
+            }
         }
     },
     "send_embed": {
@@ -798,6 +804,356 @@
             "invalid_quote": {
                 "en": "Could not identify the quote to remove.",
                 "pl": "Nie udało się rozpoznać cytatu do usunięcia."
+            }
+        }
+    },
+    "snowball": {
+        "group": {
+            "description": {
+                "en": "Winter snowball minigame",
+                "pl": "Zimowa gra w śnieżki"
+            }
+        },
+        "gather": {
+            "description": {
+                "en": "Gather snowballs (every 5 minutes, 12:00-22:00 Warsaw time)",
+                "pl": "Zbierz śnieżki (co 5 minut, 12:00-22:00 czasu warszawskiego)"
+            },
+            "title": {
+                "en": "Snowball Gathering",
+                "pl": "Zbieranie śnieżek"
+            },
+            "got_normal": {
+                "en": "❄️ You gathered {count, plural, one {# normal snowball} other {# normal snowballs}}.",
+                "pl": "❄️ Zebrano {count, plural, one {# zwykłą śnieżkę} few {# zwykłe śnieżki} many {# zwykłych śnieżek} other {# zwykłych śnieżek}}."
+            },
+            "got_yellow": {
+                "en": "🟡 You found {count, plural, one {# yellow snowball} other {# yellow snowballs}}! (2x damage)",
+                "pl": "🟡 Znaleziono {count, plural, one {# żółtą śnieżkę} few {# żółte śnieżki} many {# żółtych śnieżek} other {# żółtych śnieżek}}! (2x obrażenia)"
+            },
+            "got_ice": {
+                "en": "🧊 You found {count, plural, one {# ice cube} other {# ice cubes}}! (5x damage)",
+                "pl": "🧊 Znaleziono {count, plural, one {# kostkę lodu} few {# kostki lodu} many {# kostek lodu} other {# kostek lodu}}! (5x obrażenia)"
+            }
+        },
+        "attack": {
+            "description": {
+                "en": "Throw all your snowballs at another player",
+                "pl": "Rzuć wszystkimi swoimi śnieżkami w innego gracza"
+            },
+            "options": {
+                "user": {
+                    "en": "Player to attack",
+                    "pl": "Gracz do zaatakowania"
+                }
+            },
+            "win_title": {
+                "en": "Snowball Hit!",
+                "pl": "Trafienie śnieżką!"
+            },
+            "lose_title": {
+                "en": "Snowball Fight Lost",
+                "pl": "Przegrana bitwa na śnieżki"
+            },
+            "tie_title": {
+                "en": "Tie - Defender Holds!",
+                "pl": "Remis - obrońca się utrzymał!"
+            },
+            "self_title": {
+                "en": "Friendly Fire?!",
+                "pl": "Ogień przyjacielski?!"
+            },
+            "win": {
+                "en": "**{attacker}** hit **{defender}** and won the snowball fight!",
+                "pl": "**{attacker}** trafia w **{defender}** i wygrywa bitwę na śnieżki!"
+            },
+            "lose": {
+                "en": "**{defender}** defended and won the snowball fight!",
+                "pl": "**{defender}** broni się i wygrywa bitwę na śnieżki!"
+            },
+            "tie": {
+                "en": "It's a tie! **{defender}** holds as the defender.",
+                "pl": "Remis! **{defender}** utrzymuje się jako obrońca."
+            },
+            "your_power": {
+                "en": "Your attack power: **{power}**",
+                "pl": "Twoja moc ataku: **{power}**"
+            },
+            "their_power": {
+                "en": "Defender power: snowballs **{snowballs}** + wall **{wall}** = **{total}**",
+                "pl": "Moc obrońcy: śnieżki **{snowballs}** + mur **{wall}** = **{total}**"
+            },
+            "wall_auto_placed": {
+                "en": "🧱 A stored snow wall was automatically placed for defense.",
+                "pl": "🧱 Posiadany śnieżny mur został automatycznie postawiony do obrony."
+            },
+            "wall_damaged": {
+                "en": "🧱 The snow wall took damage.",
+                "pl": "🧱 Śnieżny mur został uszkodzony."
+            },
+            "wall_deteriorated": {
+                "en": "🧱 The snow wall deteriorated and now gives only +2 defense.",
+                "pl": "🧱 Śnieżny mur osłabł i teraz daje tylko +2 do obrony."
+            },
+            "wall_destroyed": {
+                "en": "💥 The snow wall was destroyed!",
+                "pl": "💥 Śnieżny mur został zniszczony!"
+            },
+            "point_gained": {
+                "en": "🏆 You gained **+1 ranking point**.",
+                "pl": "🏆 Zdobywasz **+1 punkt rankingowy**."
+            },
+            "no_point": {
+                "en": "No ranking point gained (target had no snowballs or wall).",
+                "pl": "Brak punktu rankingowego (cel nie miał śnieżek ani muru)."
+            },
+            "defender_lost": {
+                "en": "Defender lost **{count, plural, one {# normal snowball} other {# normal snowballs}}**.",
+                "pl": "Obrońca traci **{count, plural, one {# zwykłą śnieżkę} few {# zwykłe śnieżki} many {# zwykłych śnieżek} other {# zwykłych śnieżek}}**."
+            },
+            "defender_lost_none": {
+                "en": "Defender lost no normal snowballs.",
+                "pl": "Obrońca nie stracił zwykłych śnieżek."
+            },
+            "defender_frozen": {
+                "en": "🥶 Defender is frozen and can't gather snowballs for {minutes} minutes.",
+                "pl": "🥶 Obrońca zamarza i nie może zbierać śnieżek przez {minutes} min."
+            },
+            "snowballs_lost": {
+                "en": "All your thrown snowballs are gone.",
+                "pl": "Wszystkie rzucone śnieżki zostały zużyte."
+            },
+            "self_lines": {
+                "en": [
+                    "You started attacking yourself... After 1 hit in the face, you reconsidered.",
+                    "You wind up, throw... and immediately regret becoming your own target.",
+                    "You declared snow war on yourself. The mirror won.",
+                    "You threw a snowball at yourself. Cold. Wet. Unnecessary."
+                ],
+                "pl": [
+                    "Próba ataku na samego siebie... Po jednym trafieniu w twarz przychodzi refleksja.",
+                    "Zamach, rzut... i natychmiastowy żal, że celem jest własna twarz.",
+                    "Wypowiedziano śnieżną wojnę samemu sobie. Lustro wygrywa.",
+                    "Śnieżka trafia we własną twarz. Zimno. Mokro. Niepotrzebnie."
+                ]
+            },
+            "self_lost": {
+                "en": "You lost 1 snowball you used to throw at yourself.",
+                "pl": "Stracono 1 śnieżkę użytą do rzucenia w siebie."
+            }
+        },
+        "wall": {
+            "title": {
+                "en": "Snow Wall",
+                "pl": "Śnieżny mur"
+            },
+            "bought": {
+                "en": "You bought a snow wall for **{cost, plural, one {# normal snowball} other {# normal snowballs}}**.",
+                "pl": "Kupiono śnieżny mur za **{cost, plural, one {# zwykłą śnieżkę} few {# zwykłe śnieżki} many {# zwykłych śnieżek} other {# zwykłych śnieżek}}**."
+            },
+            "placed": {
+                "en": "🧱 It was automatically placed!",
+                "pl": "🧱 Został automatycznie postawiony!"
+            },
+            "stored": {
+                "en": "📦 Stored in inventory (you already have one placed). Walls in storage: **{count}**",
+                "pl": "📦 Schowano do ekwipunku (mur jest już postawiony). Mury w zapasie: **{count}**"
+            },
+            "status": {
+                "en": "Current wall: **{status}** | stored walls: **{stored}** | defense: **+{defense}**",
+                "pl": "Obecny mur: **{status}** | mury w zapasie: **{stored}** | obrona: **+{defense}**"
+            }
+        },
+        "shovel": {
+            "title": {
+                "en": "Plastic ~~Sand~~ Snow Shovel",
+                "pl": "Plastikowa łopata do ~~piasku~~ śniegu"
+            },
+            "bought": {
+                "en": "You bought a plastic ~~sand~~ snow shovel! 🥄\nFrom now on you get an additional normal snoball on every gather.",
+                "pl": "Kupiłeś plastikową łopatę do ~~piasku~~ śniegu! 🥄\nOd teraz przy zbiorach otrzymujesz dodatkową zwykłą śnieżkę."
+            }
+        },
+        "eat": {
+            "title": {
+                "en": "Yellow Snowball",
+                "pl": "Żółta śnieżka"
+            },
+            "normal_lines": {
+                "en": [
+                    "You ate the yellow snowball... It's disgusting!",
+                    "Crunch. Regret. It tasted exactly as bad as expected...",
+                    "You ate the yellow snowball! Why?!"
+                ],
+                "pl": [
+                    "Jesz żółtą śnieżkę... Fuj!",
+                    "Chrup. Żal. Smakowała dokładnie tak źle, jak można było się spodziewać...",
+                    "Zjadasz żółtą śnieżkę! Dlaczego?!"
+                ]
+            },
+            "liked_lines": {
+                "en": [
+                    "You ate the yellow snowball... and you liked it? You're weird...",
+                    "Against all reason, that yellow snowball tasted good to you. You should think about that..."
+                ],
+                "pl": [
+                    "Zjadasz żółtą śnieżkę... i Ci smakowała? Dziwak...",
+                    "Wbrew zdrowemu rozsądkowi ta żółta śnieżka smakowała Ci całkiem nieźle. Przemyśl to..."
+                ]
+            }
+        },
+        "inventory": {
+            "description": {
+                "en": "Show your snowball inventory (only seen by you)",
+                "pl": "Pokaż swój ekwipunek śnieżek (tylko dla ciebie)"
+            },
+            "title": {
+                "en": "Your Snowball Inventory",
+                "pl": "Twój ekwipunek śnieżek"
+            },
+            "body": {
+                "en": "❄️ Normal snowballs: **{normal}**\n🟡 Yellow snowballs: **{yellow}** (2x)\n🧊 Ice cubes: **{ice}** (5x)\n\n⚔️ Total attack power: **{power}**\n🧱 Wall: {wall_info}\n📦 Stored walls: **{wall_inventory}**\n🥄 Plastic shovel: **{shovel}**\n🏆 Ranking points: **{points}**",
+                "pl": "❄️ Zwykłe śnieżki: **{normal}**\n🟡 Żółte śnieżki: **{yellow}** (2x)\n🧊 Kostki lodu: **{ice}** (5x)\n\n⚔️ Łączna moc ataku: **{power}**\n🧱 Mur: {wall_info}\n📦 Mury w zapasie: **{wall_inventory}**\n🥄 Plastikowa łopata: **{shovel}**\n🏆 Punkty rankingowe: **{points}**"
+            },
+            "yes": {
+                "en": "Yes",
+                "pl": "Tak"
+            },
+            "no": {
+                "en": "No",
+                "pl": "Nie"
+            },
+            "wall_info_none": {
+                "en": "{status}",
+                "pl": "{status}"
+            },
+            "wall_info_active": {
+                "en": "{status} (durability: {durability}, defense: +{defense})",
+                "pl": "{status} (wytrzymałość: {durability}, obrona: +{defense})"
+            }
+        },
+        "stats": {
+            "description": {
+                "en": "Show snowball stats for a player",
+                "pl": "Pokaż śnieżkowe statystyki gracza"
+            },
+            "options": {
+                "user": {
+                    "en": "Player to check (defaults to you)",
+                    "pl": "Gracz do sprawdzenia (domyślnie ty)"
+                }
+            },
+            "title": {
+                "en": "Snowball Stats — {name}",
+                "pl": "Śnieżkowe statystyki — {name}"
+            },
+            "body": {
+                "en": "❄️ Snowballs gathered: **{gathered}**\n🎯 Snowballs thrown: **{thrown}**\n⚔️ Attacks: **{attacks}** (unique targets: **{unique_targets}**)\n✅ Wins: **{wins}** | ❌ Losses: **{losses}**\n📈 Win ratio: **{win_ratio}**\n🏆 Ranking points: **{points}** ({rank})",
+                "pl": "❄️ Zebrane śnieżki: **{gathered}**\n🎯 Rzucone śnieżki: **{thrown}**\n⚔️ Ataki: **{attacks}** (unikalne cele: **{unique_targets}**)\n✅ Wygrane: **{wins}** | ❌ Przegrane: **{losses}**\n📈 Współczynnik wygranych: **{win_ratio}**\n🏆 Punkty rankingowe: **{points}** ({rank})"
+            },
+            "unranked": {
+                "en": "Unranked",
+                "pl": "Brak rankingu"
+            }
+        },
+        "leaderboard": {
+            "description": {
+                "en": "Show the snowball ranking leaderboard",
+                "pl": "Pokaż ranking śnieżkowy"
+            },
+            "title": {
+                "en": "❄️ Snowball Leaderboard",
+                "pl": "❄️ Ranking śnieżkowy"
+            },
+            "empty": {
+                "en": "No one has played the snowball minigame yet.",
+                "pl": "Nikt jeszcze nie grał w śnieżkową grę."
+            },
+            "line": {
+                "en": "**{place}.** <@{user_id}> — **{points}** pts (W:{wins} L:{losses})",
+                "pl": "**{place}.** <@{user_id}> — **{points}** pkt (W:{wins} P:{losses})"
+            }
+        },
+        "wall_status": {
+            "full": {
+                "en": "Full wall (+5 defense)",
+                "pl": "Pełny mur (+5 obrony)"
+            },
+            "damaged": {
+                "en": "Damaged wall (+2 defense)",
+                "pl": "Uszkodzony mur (+2 obrony)"
+            },
+            "none": {
+                "en": "No wall",
+                "pl": "Brak muru"
+            }
+        },
+        "errors": {
+            "too_cold": {
+                "en": "It's too cold to gather snowballs right now! You can gather between 12:00 and 22:00.",
+                "pl": "Jest teraz za zimno na zbieranie śnieżek! Możesz zbierać w godzinach 12:00 - 22:00."
+            },
+            "frozen": {
+                "en": "🥶 You're frozen after a lost fight! You can gather snowballs {timestamp}.",
+                "pl": "🥶 Zamarznięcie po przegranej walce! Zbieranie śnieżek będzie możliwe {timestamp}."
+            },
+            "gather_cooldown": {
+                "en": "You can gather snowballs again {timestamp}.",
+                "pl": "Możesz znowu zbierać śnieżki {timestamp}."
+            },
+            "not_enough_normal": {
+                "en": "You need {needed, plural, one {# normal snowball} other {# normal snowballs}}, but you only have {have}.",
+                "pl": "Potrzebujesz {needed, plural, one {# zwykłej śnieżki} few {# zwykłych śnieżek} many {# zwykłych śnieżek} other {# zwykłych śnieżek}}, ale masz tylko {have}."
+            },
+            "not_enough_ice": {
+                "en": "You need {needed, plural, one {# ice cube} other {# ice cubes}}, but you only have {have}.",
+                "pl": "Potrzebujesz {needed, plural, one {# kostki lodu} few {# kostek lodu} many {# kostek lodu} other {# kostek lodu}}, ale masz tylko {have}."
+            },
+            "already_has_shovel": {
+                "en": "You already have a plastic ~~sand~~ snow shovel.",
+                "pl": "Masz już plastikową łopatę do ~~piasku~~ śniegu."
+            },
+            "no_yellow": {
+                "en": "You don't have any yellow snowballs to eat.",
+                "pl": "Nie masz żółtych śnieżek do zjedzenia."
+            },
+            "not_your_action": {
+                "en": "This action panel isn't yours. Use /snowball action to open your own.",
+                "pl": "Ten panel akcji nie jest twój. Użyj /snowball action, aby otworzyć własny."
+            },
+            "no_snowballs_attack": {
+                "en": "You can't attack without snowballs.",
+                "pl": "Nie możesz atakować bez śnieżek."
+            }
+        },
+        "action": {
+            "description": {
+                "en": "Buy/use snowball actions (wall, eat yellow snowball, shovel)",
+                "pl": "Kup/użyj śnieżkowych akcji (mur, zjedz żółtą śnieżkę, łopata)"
+            },
+            "title": {
+                "en": "Snowball Actions",
+                "pl": "Śnieżkowe akcje"
+            },
+            "body": {
+                "en": "Choose an action:\n\n🧱 **Snow wall** — {wall_cost, plural, one {# normal snowball} other {# normal snowballs}}\n🟡 **Eat yellow snowball** — 1 yellow snowball\n🥄 **Plastic snow shovel** — {shovel_cost, plural, one {# ice cube} other {# ice cubes}}",
+                "pl": "Wybierz akcję:\n\n🧱 **Śnieżny mur** — {wall_cost, plural, one {# zwykła śnieżka} few {# zwykłe śnieżki} many {# zwykłych śnieżek} other {# zwykłych śnieżek}}\n🟡 **Zjedz żółtą śnieżkę** — 1 żółta śnieżka\n🥄 **Plastikowa łopata do śniegu** — {shovel_cost, plural, one {# kostka lodu} few {# kostki lodu} many {# kostek lodu} other {# kostek lodu}}"
+            },
+            "wall_button": {
+                "en": "🧱 Buy wall ({wall_cost, plural, one {# normal} other {# normal}})",
+                "pl": "🧱 Kup mur ({wall_cost, plural, one {# zwykła} few {# zwykłe} many {# zwykłych} other {# zwykłych}})"
+            },
+            "eat_button": {
+                "en": "🟡 Eat a yellow snowball",
+                "pl": "🟡 Zjedz żółtą śnieżkę"
+            },
+            "shovel_button": {
+                "en": "🥄 Buy shovel ({shovel_cost, plural, one {# ice cube} other {# ice cubes}})",
+                "pl": "🥄 Kup łopatę ({shovel_cost, plural, one {# kostka lodu} few {# kostki lodu} many {# kostek lodu} other {# kostek lodu}})"
+            },
+            "remaining": {
+                "en": "Snowballs left: {normal} normal, {yellow} yellow, {ice} ice.",
+                "pl": "Pozostałe śnieżki: {normal} zwykłych, {yellow} żółtych, {ice} kostek lodu."
             }
         }
     }

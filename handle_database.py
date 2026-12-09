@@ -24,6 +24,13 @@ TABLES = {
         'avatar_url', 'text', 'creator_id', 'comment', 'message_link', 'style',
         'color', 'created_at',
     ),
+    'snowball_players': (
+        'guild_id', 'user_id', 'normal_balls', 'yellow_balls', 'ice_balls',
+        'points', 'gathered_total', 'thrown_total', 'attacks_count', 'wins',
+        'losses', 'has_shovel', 'wall_inventory', 'wall_durability',
+        'last_gather_at', 'freeze_until',
+    ),
+    'snowball_targets': ('guild_id', 'attacker_id', 'target_id'),
 }
 
 UPSERT = "INSERT INTO {table} ({columns}) VALUES ({placeholders}) " \
@@ -585,6 +592,130 @@ async def delete_quote(cursor, quote_id, guild_id):
         (_db_id(quote_id), _db_id(guild_id)),
     )
     return cursor.rowcount > 0
+
+
+
+# ========== snowball minigame ========== #
+
+SNOWBALL_PLAYER_COLUMNS = (
+    'guild_id', 'user_id', 'normal_balls', 'yellow_balls', 'ice_balls',
+    'points', 'gathered_total', 'thrown_total', 'attacks_count', 'wins',
+    'losses', 'has_shovel', 'wall_inventory', 'wall_durability',
+    'last_gather_at', 'freeze_until',
+)
+
+
+def _snowball_player_row(row):
+    return dict(zip(SNOWBALL_PLAYER_COLUMNS, row)) if row else None
+
+
+def _default_snowball_player(guild_id, user_id):
+    return {
+        'guild_id': int(guild_id),
+        'user_id': int(user_id),
+        'normal_balls': 0,
+        'yellow_balls': 0,
+        'ice_balls': 0,
+        'points': 0,
+        'gathered_total': 0,
+        'thrown_total': 0,
+        'attacks_count': 0,
+        'wins': 0,
+        'losses': 0,
+        'has_shovel': 0,
+        'wall_inventory': 0,
+        'wall_durability': 0,
+        'last_gather_at': None,
+        'freeze_until': None,
+    }
+
+
+async def ensure_snowball_player(cursor, guild_id, user_id):
+    await cursor.execute(
+        "INSERT OR IGNORE INTO snowball_players (guild_id, user_id) VALUES (?, ?)",
+        (_db_id(guild_id), _db_id(user_id)),
+    )
+
+
+async def get_snowball_player(cursor, guild_id, user_id):
+    await cursor.execute(
+        f"SELECT {', '.join(SNOWBALL_PLAYER_COLUMNS)} FROM snowball_players "
+        "WHERE guild_id = ? AND user_id = ?",
+        (_db_id(guild_id), _db_id(user_id)),
+    )
+    row = _snowball_player_row(await cursor.fetchone())
+    return row or _default_snowball_player(guild_id, user_id)
+
+
+async def save_snowball_player(cursor, player):
+    await cursor.execute(
+        "INSERT INTO snowball_players ("
+        "guild_id, user_id, normal_balls, yellow_balls, ice_balls, points, "
+        "gathered_total, thrown_total, attacks_count, wins, losses, has_shovel, "
+        "wall_inventory, wall_durability, last_gather_at, freeze_until"
+        ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+        "ON CONFLICT(guild_id, user_id) DO UPDATE SET "
+        "normal_balls=excluded.normal_balls, yellow_balls=excluded.yellow_balls, "
+        "ice_balls=excluded.ice_balls, points=excluded.points, "
+        "gathered_total=excluded.gathered_total, thrown_total=excluded.thrown_total, "
+        "attacks_count=excluded.attacks_count, wins=excluded.wins, losses=excluded.losses, "
+        "has_shovel=excluded.has_shovel, wall_inventory=excluded.wall_inventory, "
+        "wall_durability=excluded.wall_durability, last_gather_at=excluded.last_gather_at, "
+        "freeze_until=excluded.freeze_until",
+        (
+            _db_id(player['guild_id']), _db_id(player['user_id']),
+            int(player['normal_balls']), int(player['yellow_balls']), int(player['ice_balls']),
+            int(player['points']), int(player['gathered_total']), int(player['thrown_total']),
+            int(player['attacks_count']), int(player['wins']), int(player['losses']),
+            1 if player['has_shovel'] else 0,
+            int(player['wall_inventory']), int(player['wall_durability']),
+            player['last_gather_at'], player['freeze_until'],
+        ),
+    )
+
+
+async def add_snowball_target(cursor, guild_id, attacker_id, target_id):
+    await cursor.execute(
+        "INSERT OR IGNORE INTO snowball_targets (guild_id, attacker_id, target_id) VALUES (?, ?, ?)",
+        (_db_id(guild_id), _db_id(attacker_id), _db_id(target_id)),
+    )
+
+
+async def get_snowball_unique_target_count(cursor, guild_id, attacker_id):
+    await cursor.execute(
+        "SELECT COUNT(*) FROM snowball_targets WHERE guild_id = ? AND attacker_id = ?",
+        (_db_id(guild_id), _db_id(attacker_id)),
+    )
+    row = await cursor.fetchone()
+    return row[0] if row else 0
+
+
+async def get_snowball_leaderboard(cursor, guild_id):
+    await cursor.execute(
+        "SELECT user_id, points, wins, losses, attacks_count FROM snowball_players "
+        "WHERE guild_id = ? AND (points > 0 OR attacks_count > 0 OR gathered_total > 0) "
+        "ORDER BY points DESC, wins DESC, user_id ASC",
+        (_db_id(guild_id),),
+    )
+    return [
+        {
+            'user_id': row[0], 'points': row[1], 'wins': row[2],
+            'losses': row[3], 'attacks_count': row[4],
+        }
+        for row in await cursor.fetchall()
+    ]
+
+
+async def get_snowball_rank(cursor, guild_id, user_id):
+    players = await get_snowball_leaderboard(cursor, guild_id)
+    for index, player in enumerate(players, start=1):
+        if int(player['user_id']) == int(user_id):
+            return index, len(players), player
+    return None, len(players), None
+
+
+async def begin_immediate(conn):
+    await conn.execute("BEGIN IMMEDIATE")
 
 
 # ========== generic table dumps ========== #

@@ -10,6 +10,7 @@ backoff = "^1.10.0"
 py-cord = "^2.2.2"
 MarkupSafe = "2.0.1"
 Pillow = "^13.0.0"
+python-dotenv = "^1.2.4"
 
 [tool.poetry.dev-dependencies]
 

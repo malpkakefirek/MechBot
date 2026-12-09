@@ -3,6 +3,7 @@ from handle_database import get_locale
 
 from math import ceil
 import json
+import re
 import sqlite3
 import discord
 import aiosqlite
@@ -18,6 +19,236 @@ update_translations()
 
 CURRENCY_NAME = " mech coins"
 NO_MENTIONS = discord.AllowedMentions().none()
+
+
+def _plural_category_pl(n):
+    # Polish CLDR plural rules (integer)
+    n = abs(int(n))
+    mod10 = n % 10
+    mod100 = n % 100
+    if n == 1:
+        return 'one'
+    if 2 <= mod10 <= 4 and not (12 <= mod100 <= 14):
+        return 'few'
+    if (1 <= mod10 <= 2 and not (12 <= mod100 <= 14)) or (mod10 == 0) or (5 <= mod10 <= 9) or (12 <= mod100 <= 14):
+        return 'many'
+    return 'other'
+
+
+def _plural_category_en(n):
+    n = abs(int(n))
+    return 'one' if n == 1 else 'other'
+
+
+def _plural_category(locale, n):
+    lang = (locale or 'en').split('-')[0].lower()
+    if lang == 'pl':
+        return _plural_category_pl(n)
+    return _plural_category_en(n)
+
+
+def _find_matching_brace(message, start):
+    depth = 0
+    i = start
+    while i < len(message):
+        ch = message[i]
+        if ch == "'":
+            j = i + 1
+            while j < len(message):
+                if message[j] == "'":
+                    if j + 1 < len(message) and message[j + 1] == "'":
+                        j += 2
+                        continue
+                    j += 1
+                    break
+                j += 1
+            i = j
+            continue
+        if ch == '{':
+            depth += 1
+        elif ch == '}':
+            depth -= 1
+            if depth == 0:
+                return i
+        i += 1
+    return -1
+
+
+def _split_icu_parts(expr):
+    parts = []
+    current = []
+    depth = 0
+    i = 0
+    while i < len(expr):
+        ch = expr[i]
+        if ch == "'":
+            current.append(ch)
+            j = i + 1
+            while j < len(expr):
+                current.append(expr[j])
+                if expr[j] == "'":
+                    if j + 1 < len(expr) and expr[j + 1] == "'":
+                        j += 1
+                        current.append(expr[j])
+                        j += 1
+                        continue
+                    j += 1
+                    break
+                j += 1
+            i = j
+            continue
+        if ch == '{':
+            depth += 1
+            current.append(ch)
+        elif ch == '}':
+            depth -= 1
+            current.append(ch)
+        elif ch == ',' and depth == 0:
+            parts.append(''.join(current).strip())
+            current = []
+        else:
+            current.append(ch)
+        i += 1
+    parts.append(''.join(current).strip())
+    return parts
+
+
+def _parse_plural_options(options_str):
+    options = {}
+    i = 0
+    length = len(options_str)
+    while i < length:
+        while i < length and options_str[i].isspace():
+            i += 1
+        if i >= length:
+            break
+        m = re.match(r'[=\w]+', options_str[i:])
+        if not m:
+            i += 1
+            continue
+        key = m.group(0)
+        i += m.end()
+        while i < length and options_str[i].isspace():
+            i += 1
+        if i >= length or options_str[i] != '{':
+            options[key] = ''
+            continue
+        end = _find_matching_brace(options_str, i)
+        if end == -1:
+            options[key] = options_str[i + 1:]
+            break
+        options[key] = options_str[i + 1:end]
+        i = end + 1
+    return options
+
+
+def _eval_icu_expr(expr, locale, values):
+    parts = _split_icu_parts(expr)
+    name = parts[0]
+    if len(parts) == 1:
+        value = values.get(name, '{' + name + '}')
+        return str(value)
+    fmt = parts[1].lower()
+    if fmt == 'number':
+        value = values.get(name, 0)
+        try:
+            n = int(value)
+        except Exception:
+            try:
+                n = float(value)
+            except Exception:
+                return str(value)
+        if isinstance(n, float) and n.is_integer():
+            n = int(n)
+        return str(n)
+    if fmt == 'plural':
+        options_str = parts[2] if len(parts) > 2 else ''
+        options = _parse_plural_options(options_str)
+        value = values.get(name, 0)
+        try:
+            n = int(value)
+        except Exception:
+            n = 0
+        exact_key = '=' + str(n)
+        if exact_key in options:
+            selected = options[exact_key]
+        else:
+            cat = _plural_category(locale, n)
+            selected = options.get(cat, options.get('other', ''))
+        selected = selected.replace('#', str(n))
+        if '{' in selected:
+            return _parse_icu_message(selected, locale, values)
+        return selected
+    value = values.get(name, '{' + name + '}')
+    return str(value)
+
+
+def _parse_icu_message(message, locale, values):
+    # Minimal ICU MessageFormat: {name}, {name, number}, {name, plural, ...}
+    out = []
+    i = 0
+    length = len(message)
+    while i < length:
+        ch = message[i]
+        if ch == "'":
+            if i + 1 < length and message[i + 1] == "'":
+                out.append("'")
+                i += 2
+                continue
+            j = i + 1
+            literal = []
+            closed = False
+            while j < length:
+                if message[j] == "'":
+                    if j + 1 < length and message[j + 1] == "'":
+                        literal.append("'")
+                        j += 2
+                        continue
+                    closed = True
+                    j += 1
+                    break
+                literal.append(message[j])
+                j += 1
+            if closed:
+                out.append(''.join(literal))
+                i = j
+                continue
+            out.append("'")
+            i += 1
+            continue
+        if ch != '{':
+            out.append(ch)
+            i += 1
+            continue
+        end = _find_matching_brace(message, i)
+        if end == -1:
+            out.append(message[i:])
+            break
+        expr = message[i + 1:end].strip()
+        out.append(_eval_icu_expr(expr, locale, values))
+        i = end + 1
+    return ''.join(out)
+
+
+def format_message(message, locale='en', **values):
+    # Format a translation string using a small ICU MessageFormat subset.
+    if message is None:
+        return ''
+    if not isinstance(message, str):
+        return str(message)
+    if '{' in message:
+        return _parse_icu_message(message, locale, values)
+    return message
+
+
+def format_text(texts, locale, **values):
+    # Localize (dict-or-string) then ICU-format.
+    if isinstance(texts, dict):
+        message = texts.get(locale, texts.get('en', texts.get('pl', '')))
+    else:
+        message = texts
+    return format_message(message, locale, **values)
+
 
 
 def _get_locale_sync(user_id):

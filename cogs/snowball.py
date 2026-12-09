@@ -1,0 +1,691 @@
+"""Winter holiday snowball minigame."""
+import os
+import random
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+
+import aiosqlite
+import discord
+from discord.commands import SlashCommandGroup
+from discord.ext import commands
+
+from handle_database import (
+    add_snowball_target,
+    begin_immediate,
+    ensure_snowball_player,
+    get_locale,
+    get_snowball_leaderboard,
+    get_snowball_player,
+    get_snowball_rank,
+    get_snowball_unique_target_count,
+    save_snowball_player,
+)
+from my_utils import NO_MENTIONS, TRANSLATIONS, format_text
+from snowball_images import ASSETS_DIR, gather_scene_name, render_scene
+
+WARSAW = ZoneInfo('Europe/Warsaw')
+GATHER_COOLDOWN = timedelta(minutes=5)
+FREEZE_DURATION = timedelta(minutes=5)
+GATHER_HOUR_START = 12
+GATHER_HOUR_END = 22
+WALL_COST = 5
+SHOVEL_COST_ICE = 2
+
+
+
+
+def _texts():
+    return TRANSLATIONS['snowball']
+
+
+def _localized(texts, locale):
+    if isinstance(texts, dict):
+        return texts.get(locale, texts.get('en', texts.get('pl', '')))
+    return texts
+
+
+def _t(texts, locale, **values):
+    if isinstance(texts, dict):
+        message = texts.get(locale, texts.get('en', texts.get('pl', '')))
+    else:
+        message = texts
+    return format_text(message, locale, **values)
+
+
+def _discord_localizations(texts):
+    if not isinstance(texts, dict):
+        return texts
+    return {'en-US': texts.get('en', ''), 'pl': texts.get('pl', '')}
+
+
+async def _locale_for(user_id):
+    async with aiosqlite.connect('mechbot.db', timeout=10) as conn:
+        async with conn.cursor() as cursor:
+            return await get_locale(cursor, user_id)
+
+
+def _now():
+    return datetime.now(WARSAW)
+
+
+def _parse_dt(value):
+    if not value:
+        return None
+    try:
+        dt = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=WARSAW)
+    return dt.astimezone(WARSAW)
+
+
+def _fmt_dt(dt):
+    return dt.astimezone(WARSAW).isoformat()
+
+
+def _snowball_power(normal, yellow, ice):
+    return normal + yellow * 2 + ice * 5
+
+
+def _snowball_count(normal, yellow, ice):
+    return normal + yellow + ice
+
+
+def _wall_defense(durability):
+    if durability >= 3:
+        return 5
+    if durability >= 1:
+        return 2
+    return 0
+
+
+def _wall_status_key(durability):
+    if durability >= 3:
+        return 'full'
+    if durability >= 1:
+        return 'damaged'
+    return 'none'
+
+
+def _auto_place_wall(player):
+    if player['wall_durability'] <= 0 and player['wall_inventory'] > 0:
+        player['wall_inventory'] -= 1
+        player['wall_durability'] = 5
+        return True
+    return False
+
+
+def _damage_wall(player, attack_power):
+    durability = player['wall_durability']
+    if durability >= 3 and attack_power > 5:
+        player['wall_durability'] -= 1
+        return True
+    if 1 <= durability <= 2 and attack_power > 2:
+        player['wall_durability'] -= 1
+        return True
+    return False
+
+
+def _roll_gather(has_shovel):
+    rolls = 2 if has_shovel else 1
+    result = {'normal': 0, 'yellow': 0, 'ice': 0}
+    kinds = []
+    special_used = False
+    for _ in range(rolls):
+        can_special = not has_shovel or not special_used
+        if can_special:
+            roll = random.random()
+            if roll < 0.01:
+                result['ice'] += 1
+                kinds.append('ice')
+                special_used = True
+                continue
+            if roll < 0.06:
+                result['yellow'] += 1
+                kinds.append('yellow')
+                special_used = True
+                continue
+        result['normal'] += 1
+        kinds.append('normal')
+    return result, kinds
+
+
+def _name(user):
+    return getattr(user, 'display_name', None) or getattr(user, 'name', str(user))
+
+
+def _avatar_url(user):
+    avatar = getattr(user, 'display_avatar', None)
+    return avatar.url if avatar else None
+
+
+class SnowballActionView(discord.ui.View):
+    def __init__(self, cog, owner_id, locale):
+        super().__init__(timeout=300)
+        self.cog = cog
+        self.owner_id = owner_id
+        self.locale = locale
+        texts = _texts()
+        self.wall_button.label = _t(texts['action']['wall_button'], locale, wall_cost=WALL_COST)
+        self.eat_button.label = _localized(texts['action']['eat_button'], locale)
+        self.shovel_button.label = _t(texts['action']['shovel_button'], locale, shovel_cost=SHOVEL_COST_ICE)
+
+    async def interaction_check(self, interaction):
+        if interaction.user and interaction.user.id == self.owner_id:
+            return True
+        texts = _texts()
+        locale = await _locale_for(interaction.user.id) if interaction.user else 'en'
+        await interaction.response.send_message(
+            _localized(texts['errors']['not_your_action'], locale), ephemeral=True
+        )
+        return False
+
+    @discord.ui.button(style=discord.ButtonStyle.primary, custom_id=None)
+    async def wall_button(self, button, interaction):
+        locale = await _locale_for(interaction.user.id)
+        await self.cog._do_buy_wall(interaction, locale)
+
+    @discord.ui.button(style=discord.ButtonStyle.primary, custom_id=None)
+    async def eat_button(self, button, interaction):
+        locale = await _locale_for(interaction.user.id)
+        await self.cog._do_eat_yellow(interaction, locale)
+
+    @discord.ui.button(style=discord.ButtonStyle.primary, custom_id=None)
+    async def shovel_button(self, button, interaction):
+        locale = await _locale_for(interaction.user.id)
+        await self.cog._do_buy_shovel(interaction, locale)
+
+
+class Snowball(commands.Cog):
+    """Winter holiday snowball minigame."""
+
+    def __init__(self, bot):
+        self.bot = bot
+        print(f"** SUCCESSFULLY LOADED {__name__} **")
+
+    async def cog_application_command_before_invoke(self, ctx):
+        # TEMPORARY: owner-only test gate. Remove before public release.
+        allowed_users = {464072576801701898}
+        if ctx.author.id not in allowed_users and not await self.bot.is_owner(ctx.author):
+            await ctx.respond("Snowball minigame is temporarily owner-only for testing.", ephemeral=True)
+            raise commands.CheckFailure("Snowball owner-only test gate")
+
+    snowball = SlashCommandGroup(
+        "snowball",
+        description="Winter snowball minigame",
+        description_localizations=_discord_localizations(_texts()['group']['description']),
+        guild_only=True,
+    )
+
+    def _embed(self, title, description, *, color=discord.Color.from_rgb(120, 190, 255)):
+        embed = discord.Embed(title=title, description=description, color=color)
+        return embed
+
+    async def _send_scene(self, ctx, scene, *, embed, attacker=None, defender=None, player=None, ephemeral=False):
+        kwargs = {}
+        if attacker is not None and defender is not None:
+            kwargs['attacker'] = _avatar_url(attacker)
+            kwargs['defender'] = _avatar_url(defender)
+        if player is not None:
+            kwargs['player'] = _avatar_url(player)
+        try:
+            image = await render_scene(scene, **kwargs)
+            file = discord.File(image, filename='snowball.png')
+            embed.set_image(url='attachment://snowball.png')
+            await ctx.respond(embed=embed, file=file, ephemeral=ephemeral)
+        except Exception:
+            await ctx.respond(embed=embed, ephemeral=ephemeral)
+
+    @snowball.command(
+        name="gather",
+        description="Gather snowballs (every 5 minutes, 12:00-22:00 Warsaw time)",
+        description_localizations=_discord_localizations(_texts()['gather']['description']),
+    )
+    async def gather(self, ctx):
+        await ctx.defer()
+        locale = await _locale_for(ctx.author.id)
+        texts = _texts()
+        now = _now()
+        if not (GATHER_HOUR_START <= now.hour < GATHER_HOUR_END):
+            msg = _localized(texts['errors']['too_cold'], locale)
+            await ctx.respond(msg, ephemeral=True)
+            return
+
+        async with aiosqlite.connect('mechbot.db', timeout=10) as conn:
+            async with conn.cursor() as cursor:
+                await begin_immediate(conn)
+                player = await get_snowball_player(cursor, ctx.guild.id, ctx.author.id)
+                freeze_until = _parse_dt(player['freeze_until'])
+                if freeze_until and now < freeze_until:
+                    await conn.rollback()
+                    ts = int(freeze_until.timestamp())
+                    await ctx.respond(
+                        _t(texts['errors']['frozen'], locale, timestamp=f"<t:{ts}:R>"),
+                        ephemeral=True,
+                    )
+                    return
+
+                last = _parse_dt(player['last_gather_at'])
+                if last and now - last < GATHER_COOLDOWN:
+                    await conn.rollback()
+                    available_at = last + GATHER_COOLDOWN
+                    ts = int(available_at.timestamp())
+                    await ctx.respond(
+                        _t(texts['errors']['gather_cooldown'], locale, timestamp=f"<t:{ts}:R>"),
+                        ephemeral=True,
+                    )
+                    return
+
+                has_shovel = bool(player['has_shovel'])
+                gained, gained_kinds = _roll_gather(has_shovel)
+                player['normal_balls'] += gained['normal']
+                player['yellow_balls'] += gained['yellow']
+                player['ice_balls'] += gained['ice']
+                player['gathered_total'] += gained['normal'] + gained['yellow'] + gained['ice']
+                player['last_gather_at'] = _fmt_dt(now)
+                await save_snowball_player(cursor, player)
+                await conn.commit()
+
+        lines = []
+        if gained['normal']:
+            lines.append(_t(texts['gather']['got_normal'], locale, count=gained['normal']))
+        if gained['yellow']:
+            lines.append(_t(texts['gather']['got_yellow'], locale, count=gained['yellow']))
+        if gained['ice']:
+            lines.append(_t(texts['gather']['got_ice'], locale, count=gained['ice']))
+        embed = self._embed(_localized(texts['gather']['title'], locale), '\n'.join(lines))
+        scene = gather_scene_name(has_shovel, gained_kinds)
+        file = discord.File(os.path.join(ASSETS_DIR, scene), filename='snowball.png')
+        embed.set_image(url='attachment://snowball.png')
+        await ctx.respond(embed=embed, file=file)
+
+    @snowball.command(
+        name="attack",
+        description="Throw all your snowballs at another player",
+        description_localizations=_discord_localizations(_texts()['attack']['description']),
+    )
+    async def attack(
+        self,
+        ctx,
+        user: discord.Option(
+            discord.Member,
+            description="Player to attack",
+            description_localizations=_discord_localizations(_texts()['attack']['options']['user']),
+            required=True,
+        ),
+    ):
+        await ctx.defer()
+        locale = await _locale_for(ctx.author.id)
+        texts = _texts()
+
+        # Self attack special case
+        if user.id == ctx.author.id:
+            async with aiosqlite.connect('mechbot.db', timeout=10) as conn:
+                async with conn.cursor() as cursor:
+                    await begin_immediate(conn)
+                    player = await get_snowball_player(cursor, ctx.guild.id, ctx.author.id)
+                    lost_kind = None
+                    if player['normal_balls'] > 0:
+                        player['normal_balls'] -= 1
+                        lost_kind = 'normal'
+                    elif player['yellow_balls'] > 0:
+                        player['yellow_balls'] -= 1
+                        lost_kind = 'yellow'
+                    elif player['ice_balls'] > 0:
+                        player['ice_balls'] -= 1
+                        lost_kind = 'ice'
+                    if not lost_kind:
+                        await conn.rollback()
+                        await ctx.respond(_localized(texts['errors']['no_snowballs_attack'], locale), ephemeral=True)
+                        return
+                    player['thrown_total'] += 1
+                    player['attacks_count'] += 1
+                    await add_snowball_target(cursor, ctx.guild.id, ctx.author.id, ctx.author.id)
+                    await save_snowball_player(cursor, player)
+                    await conn.commit()
+
+            self_lines = texts['attack'].get('self_lines', {})
+            choices = self_lines.get(locale, self_lines.get('en', ["..."]))
+            line = random.choice(choices)
+            line += "\n\n" + _localized(texts['attack']['self_lost'], locale)
+            embed = self._embed(_localized(texts['attack']['self_title'], locale), line,
+                                color=discord.Color.from_rgb(255, 210, 120))
+            await self._send_scene(ctx, 'attack_self.png', embed=embed, player=ctx.author)
+            return
+
+        async with aiosqlite.connect('mechbot.db', timeout=10) as conn:
+            async with conn.cursor() as cursor:
+                await begin_immediate(conn)
+                attacker = await get_snowball_player(cursor, ctx.guild.id, ctx.author.id)
+                defender = await get_snowball_player(cursor, ctx.guild.id, user.id)
+
+                attacker_power = _snowball_power(attacker['normal_balls'], attacker['yellow_balls'], attacker['ice_balls'])
+                attacker_items = _snowball_count(attacker['normal_balls'], attacker['yellow_balls'], attacker['ice_balls'])
+                if attacker_items <= 0:
+                    await conn.rollback()
+                    await ctx.respond(_localized(texts['errors']['no_snowballs_attack'], locale), ephemeral=True)
+                    return
+                defender_items_total = _snowball_count(defender['normal_balls'], defender['yellow_balls'], defender['ice_balls'])
+                defender_snowball_power = _snowball_power(defender['normal_balls'], defender['yellow_balls'], defender['ice_balls'])
+
+                wall_auto_placed = _auto_place_wall(defender)
+                defender_wall_def = _wall_defense(defender['wall_durability'])
+                defender_effective = defender_snowball_power + defender_wall_def
+
+                attacker_wins = attacker_power > defender_effective
+                tie = attacker_power == defender_effective
+
+                # apply wall damage from attack (any attack attempt)
+                wall_damaged = _damage_wall(defender, attacker_power)
+                wall_destroyed = wall_damaged and defender['wall_durability'] == 0
+                wall_deteriorated = wall_damaged and defender['wall_durability'] == 2
+
+                # stats
+                attacker['attacks_count'] += 1
+                attacker['thrown_total'] += attacker_items
+                await add_snowball_target(cursor, ctx.guild.id, ctx.author.id, user.id)
+
+                defender_lost_normal = 0
+                got_point = False
+                freeze_applied = False
+
+                if attacker_wins:
+                    attacker['wins'] += 1
+                    defender_had_defense = defender_items_total > 0 or defender_wall_def > 0 or wall_auto_placed
+                    got_point = defender_had_defense
+                    if got_point:
+                        attacker['points'] += 1
+                    # attacker loses all snowballs
+                    attacker['normal_balls'] = 0
+                    attacker['yellow_balls'] = 0
+                    attacker['ice_balls'] = 0
+                    # defender loses fight
+                    defender['losses'] += 1
+                    defender['freeze_until'] = _fmt_dt(_now() + FREEZE_DURATION)
+                    freeze_applied = True
+                else:
+                    # defender wins (includes tie)
+                    attacker['losses'] += 1
+                    attacker['normal_balls'] = 0
+                    attacker['yellow_balls'] = 0
+                    attacker['ice_balls'] = 0
+                    # no freeze for attacker on defeat per spec
+                    defender['wins'] += 1
+                    defender_lost_normal = min(defender['normal_balls'], attacker_power // 2)
+                    defender['normal_balls'] -= defender_lost_normal
+
+                await save_snowball_player(cursor, attacker)
+                if not getattr(user, 'bot', False):
+                    await save_snowball_player(cursor, defender)
+                await conn.commit()
+
+        # Build response
+        defender_had_wall = defender_wall_def > 0 or wall_auto_placed
+        if attacker_wins:
+            title = _localized(texts['attack']['win_title'], locale)
+            scene = 'attack_win_wall.png' if defender_had_wall else 'attack_win_no_wall.png'
+            color = discord.Color.from_rgb(120, 220, 160)
+            result_line = _t(texts['attack']['win'], locale, attacker=ctx.author.mention, defender=user.mention)
+        elif tie:
+            title = _localized(texts['attack']['tie_title'], locale)
+            scene = 'attack_tie.png'
+            color = discord.Color.from_rgb(180, 180, 220)
+            result_line = _t(texts['attack']['tie'], locale, defender=user.mention)
+        else:
+            title = _localized(texts['attack']['lose_title'], locale)
+            scene = 'attack_lose_wall.png' if defender_had_wall else 'attack_lose_no_wall.png'
+            color = discord.Color.from_rgb(220, 120, 120)
+            result_line = _t(texts['attack']['lose'], locale, defender=user.mention)
+
+        details = []
+        details.append(_t(texts['attack']['your_power'], locale, power=attacker_power))
+        details.append(_t(texts['attack']['their_power'], locale, snowballs=defender_snowball_power, wall=defender_wall_def, total=defender_effective))
+        if wall_auto_placed:
+            details.append(_localized(texts['attack']['wall_auto_placed'], locale))
+        if wall_damaged:
+            if wall_destroyed:
+                details.append(_localized(texts['attack']['wall_destroyed'], locale))
+            elif wall_deteriorated:
+                details.append(_localized(texts['attack']['wall_deteriorated'], locale))
+            else:
+                details.append(_localized(texts['attack']['wall_damaged'], locale))
+        if got_point:
+            details.append(_localized(texts['attack']['point_gained'], locale))
+        elif attacker_wins:
+            details.append(_localized(texts['attack']['no_point'], locale))
+        else:
+            if defender_lost_normal > 0:
+                details.append(_t(texts['attack']['defender_lost'], locale, count=defender_lost_normal))
+            else:
+                details.append(_localized(texts['attack']['defender_lost_none'], locale))
+        if freeze_applied:
+            details.append(_t(texts['attack']['defender_frozen'], locale, minutes=int(FREEZE_DURATION.total_seconds() // 60)))
+        details.append(_localized(texts['attack']['snowballs_lost'], locale))
+
+        embed = self._embed(title, result_line + "\n\n" + "\n".join(details), color=color)
+        await self._send_scene(ctx, scene, embed=embed, attacker=ctx.author, defender=user)
+
+    async def _send_action_result(self, interaction, embed, player, locale, image_name=None):
+        texts = _texts()
+        remaining = _t(texts['action']['remaining'], locale,
+            normal=player['normal_balls'], yellow=player['yellow_balls'], ice=player['ice_balls'])
+        file = None
+        if image_name:
+            file = discord.File(os.path.join(ASSETS_DIR, image_name), filename='snowball.png')
+            embed.set_image(url='attachment://snowball.png')
+        await interaction.response.send_message(embed=embed, file=file)
+        await interaction.followup.send(remaining, ephemeral=True)
+
+    async def _send_action_error(self, interaction, message):
+        await interaction.response.send_message(message, ephemeral=True)
+
+    async def _do_buy_wall(self, interaction, locale):
+        texts = _texts()
+        async with aiosqlite.connect('mechbot.db', timeout=10) as conn:
+            async with conn.cursor() as cursor:
+                await begin_immediate(conn)
+                player = await get_snowball_player(cursor, interaction.guild_id, interaction.user.id)
+                if player['normal_balls'] < WALL_COST:
+                    await conn.rollback()
+                    await self._send_action_error(interaction, _t(texts['errors']['not_enough_normal'], locale, needed=WALL_COST, have=player['normal_balls']))
+                    return
+                player['normal_balls'] -= WALL_COST
+                player['wall_inventory'] += 1
+                placed_now = _auto_place_wall(player)
+                await save_snowball_player(cursor, player)
+                await conn.commit()
+
+        desc = _t(texts['wall']['bought'], locale, cost=WALL_COST)
+        if placed_now:
+            desc += "\n" + _localized(texts['wall']['placed'], locale)
+        else:
+            desc += "\n" + _t(texts['wall']['stored'], locale, count=player['wall_inventory'])
+        desc += "\n\n" + _t(texts['wall']['status'], locale,
+            status=_localized(texts['wall_status'][_wall_status_key(player['wall_durability'])], locale),
+            stored=player['wall_inventory'],
+            defense=_wall_defense(player['wall_durability']),
+        )
+        embed = discord.Embed(title=_localized(texts['wall']['title'], locale), description=desc, color=discord.Color.from_rgb(180, 210, 230))
+        await self._send_action_result(interaction, embed, player, locale, image_name='wall.png')
+
+    async def _do_eat_yellow(self, interaction, locale):
+        texts = _texts()
+        async with aiosqlite.connect('mechbot.db', timeout=10) as conn:
+            async with conn.cursor() as cursor:
+                await begin_immediate(conn)
+                player = await get_snowball_player(cursor, interaction.guild_id, interaction.user.id)
+                if player['yellow_balls'] < 1:
+                    await conn.rollback()
+                    await self._send_action_error(interaction, _localized(texts['errors']['no_yellow'], locale))
+                    return
+                player['yellow_balls'] -= 1
+                await save_snowball_player(cursor, player)
+                await conn.commit()
+
+        liked = random.random() < 0.20
+        lines_key = 'liked_lines' if liked else 'normal_lines'
+        lines = texts['eat'].get(lines_key, {})
+        choices = lines.get(locale, lines.get('en', ['...']))
+        line = random.choice(choices)
+        embed = discord.Embed(title=_localized(texts['eat']['title'], locale), description=line, color=discord.Color.from_rgb(255, 235, 120))
+        await self._send_action_result(interaction, embed, player, locale, image_name='eat.png')
+
+    async def _do_buy_shovel(self, interaction, locale):
+        texts = _texts()
+        async with aiosqlite.connect('mechbot.db', timeout=10) as conn:
+            async with conn.cursor() as cursor:
+                await begin_immediate(conn)
+                player = await get_snowball_player(cursor, interaction.guild_id, interaction.user.id)
+                if player['has_shovel']:
+                    await conn.rollback()
+                    await self._send_action_error(interaction, _localized(texts['errors']['already_has_shovel'], locale))
+                    return
+                if player['ice_balls'] < SHOVEL_COST_ICE:
+                    await conn.rollback()
+                    await self._send_action_error(interaction, _t(texts['errors']['not_enough_ice'], locale, needed=SHOVEL_COST_ICE, have=player['ice_balls']))
+                    return
+                player['ice_balls'] -= SHOVEL_COST_ICE
+                player['has_shovel'] = 1
+                await save_snowball_player(cursor, player)
+                await conn.commit()
+
+        embed = discord.Embed(
+            title=_localized(texts['shovel']['title'], locale),
+            description=_localized(texts['shovel']['bought'], locale),
+            color=discord.Color.from_rgb(160, 230, 160),
+        )
+        await self._send_action_result(interaction, embed, player, locale, image_name='shovel.png')
+
+    @snowball.command(
+        name="action",
+        description="Buy/use snowball actions (wall, eat yellow snowball, shovel)",
+        description_localizations=_discord_localizations(_texts()['action']['description']),
+    )
+    async def action(self, ctx):
+        await ctx.defer()
+        locale = await _locale_for(ctx.author.id)
+        texts = _texts()
+        embed = discord.Embed(
+            title=_localized(texts['action']['title'], locale),
+            description=_t(texts['action']['body'], locale, wall_cost=WALL_COST, shovel_cost=SHOVEL_COST_ICE),
+            color=discord.Color.from_rgb(140, 200, 255),
+        )
+        view = SnowballActionView(self, ctx.author.id, locale)
+        await ctx.respond(embed=embed, view=view)
+
+    @snowball.command(
+        name="inventory",
+        description="Show your snowball inventory (ephemeral)",
+        description_localizations=_discord_localizations(_texts()['inventory']['description']),
+    )
+    async def inventory(self, ctx):
+        await ctx.defer(ephemeral=True)
+        locale = await _locale_for(ctx.author.id)
+        texts = _texts()
+        async with aiosqlite.connect('mechbot.db', timeout=10) as conn:
+            async with conn.cursor() as cursor:
+                player = await get_snowball_player(cursor, ctx.guild.id, ctx.author.id)
+
+        total_power = _snowball_power(player['normal_balls'], player['yellow_balls'], player['ice_balls'])
+        wall_def = _wall_defense(player['wall_durability'])
+        wall_status = _localized(texts['wall_status'][_wall_status_key(player['wall_durability'])], locale)
+        if player['wall_durability'] > 0:
+            wall_info = _t(texts['inventory']['wall_info_active'], locale,
+                status=wall_status, durability=player['wall_durability'], defense=wall_def)
+        else:
+            wall_info = _t(texts['inventory']['wall_info_none'], locale, status=wall_status)
+        shovel = _localized(texts['inventory']['yes'], locale) if player['has_shovel'] else _localized(texts['inventory']['no'], locale)
+
+        desc = _t(texts['inventory']['body'], locale,
+            normal=player['normal_balls'],
+            yellow=player['yellow_balls'],
+            ice=player['ice_balls'],
+            power=total_power,
+            wall_info=wall_info,
+            wall_inventory=player['wall_inventory'],
+            shovel=shovel,
+            points=player['points'],
+        )
+        embed = self._embed(_localized(texts['inventory']['title'], locale), desc, color=discord.Color.from_rgb(140, 200, 255))
+        await ctx.respond(embed=embed, ephemeral=True)
+
+    @snowball.command(
+        name="stats",
+        description="Show snowball stats for a player",
+        description_localizations=_discord_localizations(_texts()['stats']['description']),
+    )
+    async def stats(
+        self,
+        ctx,
+        user: discord.Option(
+            discord.Member,
+            description="Player to check (defaults to you)",
+            description_localizations=_discord_localizations(_texts()['stats']['options']['user']),
+            default=None,
+        ),
+    ):
+        await ctx.defer()
+        locale = await _locale_for(ctx.author.id)
+        texts = _texts()
+        target = user or ctx.author
+        async with aiosqlite.connect('mechbot.db', timeout=10) as conn:
+            async with conn.cursor() as cursor:
+                player = await get_snowball_player(cursor, ctx.guild.id, target.id)
+                unique_targets = await get_snowball_unique_target_count(cursor, ctx.guild.id, target.id)
+                rank, total_ranked, _ = await get_snowball_rank(cursor, ctx.guild.id, target.id)
+
+        attacks = player['attacks_count']
+        wins = player['wins']
+        losses = player['losses']
+        win_ratio = f"{(wins / attacks * 100):.1f}%" if attacks > 0 else "N/A"
+        rank_text = f"#{rank}" if rank else _localized(texts['stats']['unranked'], locale)
+
+        desc = _t(texts['stats']['body'], locale,
+            gathered=player['gathered_total'],
+            thrown=player['thrown_total'],
+            attacks=attacks,
+            unique_targets=unique_targets,
+            wins=wins,
+            losses=losses,
+            win_ratio=win_ratio,
+            points=player['points'],
+            rank=rank_text,
+        )
+        embed = self._embed(_t(texts['stats']['title'], locale, name=_name(target)), desc,
+                            color=discord.Color.from_rgb(120, 190, 255))
+        embed.set_thumbnail(url=_avatar_url(target))
+        await ctx.respond(embed=embed)
+
+    @snowball.command(
+        name="leaderboard",
+        description="Show the snowball ranking leaderboard",
+        description_localizations=_discord_localizations(_texts()['leaderboard']['description']),
+    )
+    async def leaderboard(self, ctx):
+        await ctx.defer()
+        locale = await _locale_for(ctx.author.id)
+        texts = _texts()
+        async with aiosqlite.connect('mechbot.db', timeout=10) as conn:
+            async with conn.cursor() as cursor:
+                rows = await get_snowball_leaderboard(cursor, ctx.guild.id)
+
+        if not rows:
+            await ctx.respond(_localized(texts['leaderboard']['empty'], locale), ephemeral=True)
+            return
+
+        lines = []
+        for index, row in enumerate(rows[:15], start=1):
+            lines.append(_t(texts['leaderboard']['line'], locale,
+                place=index, user_id=row['user_id'], points=row['points'], wins=row['wins'], losses=row['losses']
+            ))
+        embed = self._embed(
+            _localized(texts['leaderboard']['title'], locale),
+            "\n".join(lines),
+            color=discord.Color.from_rgb(255, 215, 120),
+        )
+        await ctx.respond(embed=embed, allowed_mentions=NO_MENTIONS)
+
+
+def setup(bot):
+    bot.add_cog(Snowball(bot))
