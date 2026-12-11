@@ -816,8 +816,8 @@
         },
         "gather": {
             "description": {
-                "en": "Gather snowballs (every 5 minutes, 12:00-22:00 Warsaw time)",
-                "pl": "Zbierz śnieżki (co 5 minut, 12:00-22:00 czasu warszawskiego)"
+                "en": "Gather snowballs (every 5 minutes, during gathering hours)",
+                "pl": "Zbierz śnieżki (co 5 minut, w godzinach zbierania)"
             },
             "title": {
                 "en": "Snowball Gathering",
@@ -834,6 +834,10 @@
             "got_ice": {
                 "en": "🧊 You found {count, plural, one {# ice cube} other {# ice cubes}}! (5x damage)",
                 "pl": "🧊 Znaleziono {count, plural, one {# kostkę lodu} few {# kostki lodu} many {# kostek lodu} other {# kostek lodu}}! (5x obrażenia)"
+            },
+            "next_gather": {
+                "en": "You can gather again {timestamp}.",
+                "pl": "Możesz znowu zbierać {timestamp}."
             }
         },
         "attack": {
@@ -912,12 +916,12 @@
                 "pl": "Obrońca traci **{count, plural, one {# zwykłą śnieżkę} few {# zwykłe śnieżki} many {# zwykłych śnieżek} other {# zwykłych śnieżek}}**."
             },
             "defender_lost_none": {
-                "en": "Defender lost no normal snowballs.",
-                "pl": "Obrońca nie stracił zwykłych śnieżek."
+                "en": "Defender lost no snowballs.",
+                "pl": "Obrońca nie stracił żadnych śnieżek."
             },
             "defender_frozen": {
-                "en": "🥶 Defender is frozen and can't gather snowballs for {minutes} minutes.",
-                "pl": "🥶 Obrońca zamarza i nie może zbierać śnieżek przez {minutes} min."
+                "en": "🥶 Defender is frozen and can't gather snowballs for {minutes} minutes. Defender lost {count, plural, one {# normal snowball} other {# normal snowballs}}.",
+                "pl": "🥶 Obrońca zamarza i nie może zbierać śnieżek przez {minutes} min. Obrońca traci {count, plural, one {# zwykłą śnieżkę} few {# zwykłe śnieżki} many {# zwykłych śnieżek} other {# zwykłych śnieżek}}."
             },
             "snowballs_lost": {
                 "en": "All your thrown snowballs are gone.",
@@ -1090,8 +1094,8 @@
         },
         "errors": {
             "too_cold": {
-                "en": "It's too cold to gather snowballs right now! You can gather between 12:00 and 22:00.",
-                "pl": "Jest teraz za zimno na zbieranie śnieżek! Możesz zbierać w godzinach 12:00 - 22:00."
+                "en": "It's too cold to gather snowballs right now! You can gather between {start} and {end} (Warsaw time).",
+                "pl": "Jest teraz za zimno na zbieranie śnieżek! Możesz zbierać w godzinach {start}–{end} (czas warszawski)."
             },
             "frozen": {
                 "en": "🥶 You're frozen after a lost fight! You can gather snowballs {timestamp}.",
