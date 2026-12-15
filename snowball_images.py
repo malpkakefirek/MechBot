@@ -43,6 +43,7 @@ AVATAR_UNDER_STATIC = {
     'attack_win_wall.png',
     'attack_win_no_wall.png',
     'attack_lose_no_wall.png',
+    'attack_tie.png'
 }
 
 
