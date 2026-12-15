@@ -24,9 +24,9 @@ AVATAR_LAYOUTS = {
     'attack_win_wall.png': {'attacker': (318, 203, 244, 0), 'defender': (1489, 201, 249, 0)},
     'attack_win_no_wall.png': {'attacker': (318, 203, 244, 0), 'defender': (1489, 201, 249, 0)},
     'attack_lose_no_wall.png': {'attacker': (318, 203, 244, 0), 'defender': (1489, 201, 249, 0)},
+    'attack_tie.png': {'attacker': (318, 203, 244, 0), 'defender': (1489, 201, 249, 0)},
     # lose_wall: defender moves; avatars go on top.
     'attack_lose_wall.png': {'attacker': (318, 203, 244, 0), 'defender': (1224, 348, 244, 0)},
-    'attack_tie.png': {'attacker': (110, 110, 170), 'defender': (620, 110, 170)},
     'attack_self.png': {'player': (365, 100, 170)},
     'stats.png': {'player': (700, 90, 140)},
     # Gather outcome images (6 static images; snowballs are baked in)
