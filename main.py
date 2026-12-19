@@ -7,7 +7,6 @@ import sqlite3
 import aiosqlite
 from dotenv import load_dotenv
 
-# from keep_alive import keep_alive
 from initialize_database import initialize_database
 from handle_database import (
     get_permitted_sync,
@@ -540,5 +539,4 @@ async def unload_cogs(ctx):
 
 # =========SETUP========== #
 
-# keep_alive()
 bot.run(DISCORD_TOKEN)

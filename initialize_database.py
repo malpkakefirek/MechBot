@@ -1,8 +1,7 @@
 """Schema for MechBot's SQLite database.
 
 Every former key of the old ``mechy`` JSON blob now lives in its own table
-with properly typed columns. See ``migrate_database.py`` for the one-time
-migration from the legacy single-table database.
+with properly typed columns.
 """
 
 TABLE_DEFINITIONS = (
