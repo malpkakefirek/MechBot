@@ -931,14 +931,14 @@
                 "en": [
                     "You started attacking yourself... After 1 hit in the face, you reconsidered.",
                     "You wind up, throw... and immediately regret becoming your own target.",
-                    "You declared snow war on yourself. The mirror won.",
+                    "You declared snow war on yourself. You won, but at what cost...",
                     "You threw a snowball at yourself. Cold. Wet. Unnecessary."
                 ],
                 "pl": [
-                    "Próba ataku na samego siebie... Po jednym trafieniu w twarz przychodzi refleksja.",
-                    "Zamach, rzut... i natychmiastowy żal, że celem jest własna twarz.",
-                    "Wypowiedziano śnieżną wojnę samemu sobie. Lustro wygrywa.",
-                    "Śnieżka trafia we własną twarz. Zimno. Mokro. Niepotrzebnie."
+                    "Próba ataku na samego siebie... Po jednym trafieniu w twarz reflektujesz się.",
+                    "Zamach, rzut... i natychmiastowy żal, że celem jest twoja własna twarz.",
+                    "Wypowiedziano śnieżną wojnę samemu sobie. Wygrywasz, ale jakim kosztem...",
+                    "Śnieżka trafia w twoją własną twarz. Zimno. Mokro. Bezsensu."
                 ]
             },
             "self_lost": {
