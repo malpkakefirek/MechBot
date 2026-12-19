@@ -1094,8 +1094,8 @@
         },
         "errors": {
             "too_cold": {
-                "en": "It's too cold to gather snowballs right now! You can gather between {start} and {end} (Warsaw time).",
-                "pl": "Jest teraz za zimno na zbieranie śnieżek! Możesz zbierać w godzinach {start}–{end} (czas warszawski)."
+                "en": "It's too cold to gather snowballs right now! You can gather between {start} and {end}.",
+                "pl": "Jest teraz za zimno na zbieranie śnieżek! Możesz zbierać w godzinach {start}–{end}."
             },
             "frozen": {
                 "en": "🥶 You're frozen after a lost fight! You can gather snowballs {timestamp}.",
@@ -1158,6 +1158,36 @@
             "remaining": {
                 "en": "Snowballs left: {normal} normal, {yellow} yellow, {ice} ice.",
                 "pl": "Pozostałe śnieżki: {normal} zwykłych, {yellow} żółtych, {ice} kostek lodu."
+            }
+        },
+        "admin_reset": {
+            "description": {
+                "en": "(Owner) Reset all snowball stats, leaderboards, and inventories",
+                "pl": "(Właściciel) Zresetuj wszystkie statystyki, rankingi i ekwipunki śnieżek"
+            },
+            "denied": {
+                "en": "Owner only.",
+                "pl": "Tylko właściciel."
+            },
+            "prompt": {
+                "en": "Reset all snowball data for everyone? This cannot be undone.",
+                "pl": "Zresetować wszystkie dane śnieżek dla wszystkich? Tej operacji nie można cofnąć."
+            },
+            "confirm_button": {
+                "en": "Reset everything",
+                "pl": "Zresetuj wszystko"
+            },
+            "cancel_button": {
+                "en": "Cancel",
+                "pl": "Anuluj"
+            },
+            "cancelled": {
+                "en": "Cancelled.",
+                "pl": "Anulowano."
+            },
+            "success": {
+                "en": "All snowball data has been reset.",
+                "pl": "Wszystkie dane śnieżek zostały zresetowane."
             }
         }
     }

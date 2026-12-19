@@ -12,12 +12,12 @@ from discord.ext import commands
 from handle_database import (
     add_snowball_target,
     begin_immediate,
-    ensure_snowball_player,
     get_locale,
     get_snowball_leaderboard,
     get_snowball_player,
     get_snowball_rank,
     get_snowball_unique_target_count,
+    reset_snowball_data,
     save_snowball_player,
 )
 from my_utils import NO_MENTIONS, TRANSLATIONS, format_text
@@ -158,6 +158,37 @@ def _name(user):
 def _avatar_url(user):
     avatar = getattr(user, 'display_avatar', None)
     return avatar.url if avatar else None
+
+
+class SnowballResetView(discord.ui.View):
+    def __init__(self, cog, owner_id, locale):
+        super().__init__(timeout=60)
+        self.cog = cog
+        self.owner_id = owner_id
+        self.locale = locale
+        texts = _texts()
+        self.confirm_button.label = _localized(texts['admin_reset']['confirm_button'], locale)
+        self.cancel_button.label = _localized(texts['admin_reset']['cancel_button'], locale)
+
+    async def interaction_check(self, interaction):
+        if interaction.user and interaction.user.id == self.owner_id:
+            return True
+        texts = _texts()
+        locale = await _locale_for(interaction.user.id) if interaction.user else 'en'
+        await interaction.response.send_message(
+            _localized(texts['errors']['not_your_action'], locale), ephemeral=True
+        )
+        return False
+
+    @discord.ui.button(style=discord.ButtonStyle.danger, custom_id=None)
+    async def confirm_button(self, button, interaction):
+        await self.cog._do_admin_reset(interaction, self.locale)
+
+    @discord.ui.button(style=discord.ButtonStyle.secondary, custom_id=None)
+    async def cancel_button(self, button, interaction):
+        await interaction.response.edit_message(
+            content=_localized(_texts()['admin_reset']['cancelled'], self.locale), view=None
+        )
 
 
 class SnowballActionView(discord.ui.View):
@@ -777,6 +808,34 @@ class Snowball(commands.Cog):
             f"wall_inventory={player['wall_inventory']}, wall_durability={player['wall_durability']}, points={player['points']}",
             ephemeral=True,
             allowed_mentions=NO_MENTIONS,
+        )
+
+
+    async def _do_admin_reset(self, interaction, locale):
+        await interaction.response.defer(ephemeral=True)
+        async with aiosqlite.connect('mechbot.db', timeout=10) as conn:
+            async with conn.cursor() as cursor:
+                await begin_immediate(conn)
+                await reset_snowball_data(cursor)
+                await conn.commit()
+        await interaction.followup.send(
+            _localized(_texts()['admin_reset']['success'], locale), ephemeral=True
+        )
+
+    @snowball.command(
+        name="admin_reset",
+        description="(Owner) Reset all snowball stats, leaderboards, and inventories",
+        description_localizations=_discord_localizations(_texts()['admin_reset']['description']),
+    )
+    async def admin_reset(self, ctx):
+        if ctx.author.id not in {464072576801701898} and not await self.bot.is_owner(ctx.author):
+            locale = await _locale_for(ctx.author.id)
+            await ctx.respond(_localized(_texts()['admin_reset']['denied'], locale), ephemeral=True)
+            return
+        locale = await _locale_for(ctx.author.id)
+        view = SnowballResetView(self, ctx.author.id, locale)
+        await ctx.respond(
+            _localized(_texts()['admin_reset']['prompt'], locale), ephemeral=True, view=view
         )
 
 

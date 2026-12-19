@@ -630,12 +630,6 @@ def _default_snowball_player(guild_id, user_id):
     }
 
 
-async def ensure_snowball_player(cursor, guild_id, user_id):
-    await cursor.execute(
-        "INSERT OR IGNORE INTO snowball_players (guild_id, user_id) VALUES (?, ?)",
-        (_db_id(guild_id), _db_id(user_id)),
-    )
-
 
 async def get_snowball_player(cursor, guild_id, user_id):
     await cursor.execute(
@@ -672,6 +666,12 @@ async def save_snowball_player(cursor, player):
             player['last_gather_at'], player['freeze_until'],
         ),
     )
+
+
+async def reset_snowball_data(cursor):
+    """Delete all snowball minigame state. Does not touch unrelated tables."""
+    await cursor.execute("DELETE FROM snowball_players")
+    await cursor.execute("DELETE FROM snowball_targets")
 
 
 async def add_snowball_target(cursor, guild_id, attacker_id, target_id):
