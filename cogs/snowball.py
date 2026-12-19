@@ -181,17 +181,17 @@ class SnowballActionView(discord.ui.View):
         )
         return False
 
-    @discord.ui.button(style=discord.ButtonStyle.secondary, custom_id=None)
+    @discord.ui.button(style=discord.ButtonStyle.secondary, custom_id=None, emoji='<:wall:1583895887808172043>')
     async def wall_button(self, button, interaction):
         locale = await _locale_for(interaction.user.id)
         await self.cog._do_buy_wall(interaction, locale)
 
-    @discord.ui.button(style=discord.ButtonStyle.secondary, custom_id=None)
+    @discord.ui.button(style=discord.ButtonStyle.secondary, custom_id=None, emoji='<:yellow_snowball:1583895891276726393>')
     async def eat_button(self, button, interaction):
         locale = await _locale_for(interaction.user.id)
         await self.cog._do_eat_yellow(interaction, locale)
 
-    @discord.ui.button(style=discord.ButtonStyle.secondary, custom_id=None)
+    @discord.ui.button(style=discord.ButtonStyle.secondary, custom_id=None, emoji='<:shovel:1583895886147231864>')
     async def shovel_button(self, button, interaction):
         locale = await _locale_for(interaction.user.id)
         await self.cog._do_buy_shovel(interaction, locale)

@@ -824,16 +824,16 @@
                 "pl": "Zbieranie śnieżek"
             },
             "got_normal": {
-                "en": "❄️ You gathered {count, plural, one {# normal snowball} other {# normal snowballs}}.",
-                "pl": "❄️ Zebrano {count, plural, one {# zwykłą śnieżkę} few {# zwykłe śnieżki} many {# zwykłych śnieżek} other {# zwykłych śnieżek}}."
+                "en": "<:snowball:1583895889578303641> You gathered {count, plural, one {# normal snowball} other {# normal snowballs}}.",
+                "pl": "<:snowball:1583895889578303641> Zebrano {count, plural, one {# zwykłą śnieżkę} few {# zwykłe śnieżki} many {# zwykłych śnieżek} other {# zwykłych śnieżek}}."
             },
             "got_yellow": {
-                "en": "🟡 You found {count, plural, one {# yellow snowball} other {# yellow snowballs}}! (2x damage)",
-                "pl": "🟡 Znaleziono {count, plural, one {# żółtą śnieżkę} few {# żółte śnieżki} many {# żółtych śnieżek} other {# żółtych śnieżek}}! (2x obrażenia)"
+                "en": "<:yellow_snowball:1583895891276726393> You found {count, plural, one {# yellow snowball} other {# yellow snowballs}}! (2x damage)",
+                "pl": "<:yellow_snowball:1583895891276726393> Znaleziono {count, plural, one {# żółtą śnieżkę} few {# żółte śnieżki} many {# żółtych śnieżek} other {# żółtych śnieżek}}! (2x obrażenia)"
             },
             "got_ice": {
-                "en": "🧊 You found {count, plural, one {# ice cube} other {# ice cubes}}! (5x damage)",
-                "pl": "🧊 Znaleziono {count, plural, one {# kostkę lodu} few {# kostki lodu} many {# kostek lodu} other {# kostek lodu}}! (5x obrażenia)"
+                "en": "<:ice_cube:1583895892988002355> You found {count, plural, one {# ice cube} other {# ice cubes}}! (5x damage)",
+                "pl": "<:ice_cube:1583895892988002355> Znaleziono {count, plural, one {# kostkę lodu} few {# kostki lodu} many {# kostek lodu} other {# kostek lodu}}! (5x obrażenia)"
             },
             "next_gather": {
                 "en": "You can gather again {timestamp}.",
@@ -888,16 +888,16 @@
                 "pl": "Moc obrońcy: śnieżki **{snowballs}** + mur **{wall}** = **{total}**"
             },
             "wall_auto_placed": {
-                "en": "🧱 A stored snow wall was automatically placed for defense.",
-                "pl": "🧱 Posiadany śnieżny mur został automatycznie postawiony do obrony."
+                "en": "<:wall:1583895887808172043> A stored snow wall was automatically placed for defense.",
+                "pl": "<:wall:1583895887808172043> Posiadany śnieżny mur został automatycznie postawiony do obrony."
             },
             "wall_damaged": {
-                "en": "🧱 The snow wall took damage.",
-                "pl": "🧱 Śnieżny mur został uszkodzony."
+                "en": "<:wall:1583895887808172043> The snow wall took damage.",
+                "pl": "<:wall:1583895887808172043> Śnieżny mur został uszkodzony."
             },
             "wall_deteriorated": {
-                "en": "🧱 The snow wall deteriorated and now gives only +2 defense.",
-                "pl": "🧱 Śnieżny mur osłabł i teraz daje tylko +2 do obrony."
+                "en": "<:wall:1583895887808172043> The snow wall deteriorated and now gives only +2 defense.",
+                "pl": "<:wall:1583895887808172043> Śnieżny mur osłabł i teraz daje tylko +2 do obrony."
             },
             "wall_destroyed": {
                 "en": "💥 The snow wall was destroyed!",
@@ -956,8 +956,8 @@
                 "pl": "Kupiono śnieżny mur za **{cost, plural, one {# zwykłą śnieżkę} few {# zwykłe śnieżki} many {# zwykłych śnieżek} other {# zwykłych śnieżek}}**."
             },
             "placed": {
-                "en": "🧱 It was automatically placed!",
-                "pl": "🧱 Został automatycznie postawiony!"
+                "en": "<:wall:1583895887808172043> It was automatically placed!",
+                "pl": "<:wall:1583895887808172043> Został automatycznie postawiony!"
             },
             "stored": {
                 "en": "📦 Stored in inventory (you already have one placed). Walls in storage: **{count}**",
@@ -974,8 +974,8 @@
                 "pl": "Plastikowa łopata do ~~piasku~~ śniegu"
             },
             "bought": {
-                "en": "You bought a plastic ~~sand~~ snow shovel! 🥄\nFrom now on you get an additional normal snoball on every gather.",
-                "pl": "Kupiłeś plastikową łopatę do ~~piasku~~ śniegu! 🥄\nOd teraz przy zbiorach otrzymujesz dodatkową zwykłą śnieżkę."
+                "en": "You bought a plastic ~~sand~~ snow shovel! <:shovel:1583895886147231864>\nFrom now on you get an additional normal snoball on every gather.",
+                "pl": "Kupiłeś plastikową łopatę do ~~piasku~~ śniegu! <:shovel:1583895886147231864>\nOd teraz przy zbiorach otrzymujesz dodatkową zwykłą śnieżkę."
             }
         },
         "eat": {
@@ -1016,8 +1016,8 @@
                 "pl": "Twój ekwipunek śnieżek"
             },
             "body": {
-                "en": "❄️ Normal snowballs: **{normal}**\n🟡 Yellow snowballs: **{yellow}** (2x)\n🧊 Ice cubes: **{ice}** (5x)\n\n⚔️ Total attack power: **{power}**\n🧱 Wall: {wall_info}\n📦 Stored walls: **{wall_inventory}**\n🥄 Plastic shovel: **{shovel}**\n🏆 Ranking points: **{points}**",
-                "pl": "❄️ Zwykłe śnieżki: **{normal}**\n🟡 Żółte śnieżki: **{yellow}** (2x)\n🧊 Kostki lodu: **{ice}** (5x)\n\n⚔️ Łączna moc ataku: **{power}**\n🧱 Mur: {wall_info}\n📦 Mury w zapasie: **{wall_inventory}**\n🥄 Plastikowa łopata: **{shovel}**\n🏆 Punkty rankingowe: **{points}**"
+                "en": "<:snowball:1583895889578303641> Normal snowballs: **{normal}**\n<:yellow_snowball:1583895891276726393> Yellow snowballs: **{yellow}** (2x)\n<:ice_cube:1583895892988002355> Ice cubes: **{ice}** (5x)\n\n⚔️ Total attack power: **{power}**\n<:wall:1583895887808172043> Wall: {wall_info}\n📦 Stored walls: **{wall_inventory}**\n<:shovel:1583895886147231864> Plastic shovel: **{shovel}**\n🏆 Ranking points: **{points}**",
+                "pl": "<:snowball:1583895889578303641> Zwykłe śnieżki: **{normal}**\n<:yellow_snowball:1583895891276726393> Żółte śnieżki: **{yellow}** (2x)\n<:ice_cube:1583895892988002355> Kostki lodu: **{ice}** (5x)\n\n⚔️ Łączna moc ataku: **{power}**\n<:wall:1583895887808172043> Mur: {wall_info}\n📦 Mury w zapasie: **{wall_inventory}**\n<:shovel:1583895886147231864> Plastikowa łopata: **{shovel}**\n🏆 Punkty rankingowe: **{points}**"
             },
             "yes": {
                 "en": "Yes",
@@ -1052,8 +1052,8 @@
                 "pl": "Śnieżkowe statystyki — {name}"
             },
             "body": {
-                "en": "❄️ Snowballs gathered: **{gathered}**\n🎯 Snowballs thrown: **{thrown}**\n⚔️ Attacks: **{attacks}** (unique targets: **{unique_targets}**)\n✅ Wins: **{wins}** | ❌ Losses: **{losses}**\n📈 Win ratio: **{win_ratio}**\n🏆 Ranking points: **{points}** ({rank})",
-                "pl": "❄️ Zebrane śnieżki: **{gathered}**\n🎯 Rzucone śnieżki: **{thrown}**\n⚔️ Ataki: **{attacks}** (unikalne cele: **{unique_targets}**)\n✅ Wygrane: **{wins}** | ❌ Przegrane: **{losses}**\n📈 Współczynnik wygranych: **{win_ratio}**\n🏆 Punkty rankingowe: **{points}** ({rank})"
+                "en": "<:snowball:1583895889578303641> Snowballs gathered: **{gathered}**\n🎯 Snowballs thrown: **{thrown}**\n⚔️ Attacks: **{attacks}** (unique targets: **{unique_targets}**)\n✅ Wins: **{wins}** | ❌ Losses: **{losses}**\n📈 Win ratio: **{win_ratio}**\n🏆 Ranking points: **{points}** ({rank})",
+                "pl": "<:snowball:1583895889578303641> Zebrane śnieżki: **{gathered}**\n🎯 Rzucone śnieżki: **{thrown}**\n⚔️ Ataki: **{attacks}** (unikalne cele: **{unique_targets}**)\n✅ Wygrane: **{wins}** | ❌ Przegrane: **{losses}**\n📈 Współczynnik wygranych: **{win_ratio}**\n🏆 Punkty rankingowe: **{points}** ({rank})"
             },
             "unranked": {
                 "en": "Unranked",
@@ -1066,8 +1066,8 @@
                 "pl": "Pokaż ranking śnieżkowy"
             },
             "title": {
-                "en": "❄️ Snowball Leaderboard",
-                "pl": "❄️ Ranking śnieżkowy"
+                "en": "<:snowball:1583895889578303641> Snowball Leaderboard",
+                "pl": "<:snowball:1583895889578303641> Ranking śnieżkowy"
             },
             "empty": {
                 "en": "No one has played the snowball minigame yet.",
@@ -1140,20 +1140,20 @@
                 "pl": "Śnieżkowe akcje"
             },
             "body": {
-                "en": "Choose an action:\n\n🧱 **Snow wall** — {wall_cost, plural, one {# normal snowball} other {# normal snowballs}}\n🟡 **Eat yellow snowball** — 1 yellow snowball\n🥄 **Plastic snow shovel** — {shovel_cost, plural, one {# ice cube} other {# ice cubes}}",
-                "pl": "Wybierz akcję:\n\n🧱 **Śnieżny mur** — {wall_cost, plural, one {# zwykła śnieżka} few {# zwykłe śnieżki} many {# zwykłych śnieżek} other {# zwykłych śnieżek}}\n🟡 **Zjedz żółtą śnieżkę** — 1 żółta śnieżka\n🥄 **Plastikowa łopata do śniegu** — {shovel_cost, plural, one {# kostka lodu} few {# kostki lodu} many {# kostek lodu} other {# kostek lodu}}"
+                "en": "Choose an action:\n\n<:wall:1583895887808172043> **Snow wall** — {wall_cost, plural, one {# normal snowball} other {# normal snowballs}}\n<:yellow_snowball:1583895891276726393> **Eat yellow snowball** — 1 yellow snowball\n<:shovel:1583895886147231864> **Plastic snow shovel** — {shovel_cost, plural, one {# ice cube} other {# ice cubes}}",
+                "pl": "Wybierz akcję:\n\n<:wall:1583895887808172043> **Śnieżny mur** — {wall_cost, plural, one {# zwykła śnieżka} few {# zwykłe śnieżki} many {# zwykłych śnieżek} other {# zwykłych śnieżek}}\n<:yellow_snowball:1583895891276726393> **Zjedz żółtą śnieżkę** — 1 żółta śnieżka\n<:shovel:1583895886147231864> **Plastikowa łopata do śniegu** — {shovel_cost, plural, one {# kostka lodu} few {# kostki lodu} many {# kostek lodu} other {# kostek lodu}}"
             },
             "wall_button": {
-                "en": "🧱 Buy wall ({wall_cost, plural, one {# normal} other {# normal}})",
-                "pl": "🧱 Kup mur ({wall_cost, plural, one {# zwykła} few {# zwykłe} many {# zwykłych} other {# zwykłych}})"
+                "en": "Buy wall ({wall_cost, plural, one {# normal} other {# normal}})",
+                "pl": "Kup mur ({wall_cost, plural, one {# zwykła} few {# zwykłe} many {# zwykłych} other {# zwykłych}})"
             },
             "eat_button": {
-                "en": "🟡 Eat a yellow snowball",
-                "pl": "🟡 Zjedz żółtą śnieżkę"
+                "en": "Eat a yellow snowball",
+                "pl": "Zjedz żółtą śnieżkę"
             },
             "shovel_button": {
-                "en": "🥄 Buy shovel ({shovel_cost, plural, one {# ice cube} other {# ice cubes}})",
-                "pl": "🥄 Kup łopatę ({shovel_cost, plural, one {# kostka lodu} few {# kostki lodu} many {# kostek lodu} other {# kostek lodu}})"
+                "en": "Buy shovel ({shovel_cost, plural, one {# ice cube} other {# ice cubes}})",
+                "pl": "Kup łopatę ({shovel_cost, plural, one {# kostka lodu} few {# kostki lodu} many {# kostek lodu} other {# kostek lodu}})"
             },
             "remaining": {
                 "en": "Snowballs left: {normal} normal, {yellow} yellow, {ice} ice.",
