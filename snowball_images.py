@@ -14,28 +14,16 @@ from PIL import Image, ImageDraw, ImageOps
 
 ASSETS_DIR = os.path.join(os.path.dirname(__file__), 'assets', 'snowball')
 
-# Easy-to-edit avatar placement per scene.
+# Avatar placement per scene.
 # key: (x, y, size) or (x, y, size, border_px) where border_px=0 disables border.
 AVATAR_LAYOUTS = {
-    # Coordinates from design: top-left/bottom-right corners given.
-    # Attacker: (318,203)-(562,447) => 244x244.
-    # Defender (others): (1489,201)-(1738,450) => 249x249.
-    # Defender (lose_wall): (1224,348)-(1468,592) => 244x244.
-    'attack_win_wall.png': {'attacker': (318, 203, 244, 0), 'defender': (1489, 201, 249, 0)},
-    'attack_win_no_wall.png': {'attacker': (318, 203, 244, 0), 'defender': (1489, 201, 249, 0)},
-    'attack_lose_no_wall.png': {'attacker': (318, 203, 244, 0), 'defender': (1489, 201, 249, 0)},
-    'attack_tie.png': {'attacker': (318, 203, 244, 0), 'defender': (1489, 201, 249, 0)},
+    'attack_win_wall.png': {'attacker': (316, 201, 248, 0), 'defender': (1489, 201, 248, 0)},
+    'attack_win_no_wall.png': {'attacker': (316, 201, 248, 0), 'defender': (1489, 201, 248, 0)},
+    'attack_lose_no_wall.png': {'attacker': (316, 201, 248, 0), 'defender': (1489, 201, 248, 0)},
+    'attack_tie.png': {'attacker': (316, 201, 248, 0), 'defender': (1489, 201, 248, 0)},
+    'attack_self.png': {'player': (365, 100, 170)},
     # lose_wall: defender moves; avatars go on top.
     'attack_lose_wall.png': {'attacker': (318, 203, 244, 0), 'defender': (1224, 348, 244, 0)},
-    'attack_self.png': {'player': (365, 100, 170)},
-    'stats.png': {'player': (700, 90, 140)},
-    # Gather outcome images (6 static images; snowballs are baked in)
-    'gather_mitten_normal.png': {'player': (70, 90, 150)},
-    'gather_mitten_yellow.png': {'player': (70, 90, 150)},
-    'gather_mitten_ice.png': {'player': (70, 90, 150)},
-    'gather_shovel_normal_normal.png': {'player': (70, 90, 150)},
-    'gather_shovel_normal_yellow.png': {'player': (70, 90, 150)},
-    'gather_shovel_normal_ice.png': {'player': (70, 90, 150)},
 }
 
 # Scenes where avatars should be placed below the static image.
@@ -43,7 +31,8 @@ AVATAR_UNDER_STATIC = {
     'attack_win_wall.png',
     'attack_win_no_wall.png',
     'attack_lose_no_wall.png',
-    'attack_tie.png'
+    'attack_tie.png',
+    'attack_self.png',
 }
 
 
