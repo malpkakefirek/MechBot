@@ -26,6 +26,7 @@ from snowball_images import ASSETS_DIR, gather_scene_name, render_scene
 WARSAW = ZoneInfo('Europe/Warsaw')
 GATHER_COOLDOWN = timedelta(minutes=5)
 FREEZE_DURATION = timedelta(minutes=5)
+SHIELD_DURATION = timedelta(minutes=30)
 GATHER_HOUR_START = 12
 GATHER_HOUR_END = 22
 WALL_COST = 5
@@ -82,6 +83,13 @@ def _parse_dt(value):
 
 def _fmt_dt(dt):
     return dt.astimezone(WARSAW).isoformat()
+
+
+def _active_shield_until(player, now=None):
+    until = _parse_dt(player.get('shield_until'))
+    if until and (now or _now()) < until:
+        return until
+    return None
 
 
 def _snowball_power(normal, yellow, ice):
@@ -305,6 +313,7 @@ class Snowball(commands.Cog):
                     )
                     return
 
+                first_gather = player['gathered_total'] == 0 and player['last_gather_at'] is None
                 has_shovel = bool(player['has_shovel'])
                 gained, gained_kinds = _roll_gather(has_shovel)
                 player['normal_balls'] += gained['normal']
@@ -312,6 +321,8 @@ class Snowball(commands.Cog):
                 player['ice_balls'] += gained['ice']
                 player['gathered_total'] += gained['normal'] + gained['yellow'] + gained['ice']
                 player['last_gather_at'] = _fmt_dt(now)
+                if first_gather:
+                    player['shield_until'] = _fmt_dt(now + SHIELD_DURATION)
                 await save_snowball_player(cursor, player)
                 await conn.commit()
 
@@ -322,6 +333,9 @@ class Snowball(commands.Cog):
             lines.append(_t(texts['gather']['got_yellow'], locale, count=gained['yellow']))
         if gained['ice']:
             lines.append(_t(texts['gather']['got_ice'], locale, count=gained['ice']))
+        if first_gather:
+            shield_ts = int((now + SHIELD_DURATION).timestamp())
+            lines.append(_t(texts['gather']['shield_gained'], locale, timestamp=f"<t:{shield_ts}:t>"))
         next_ts = int((now + GATHER_COOLDOWN).timestamp())
         lines.append(_t(texts['gather']['next_gather'], locale, timestamp=f"<t:{next_ts}:R>"))
         embed = self._embed(_localized(texts['gather']['title'], locale), '\n'.join(lines))
@@ -347,16 +361,40 @@ class Snowball(commands.Cog):
     ):
         locale = await _locale_for(ctx.author.id)
         texts = _texts()
+        now = _now()
 
         # Quick check so we can return an ephemeral error before public defer.
+        # Attacking always removes the attacker's own shield, even if the attack
+        # cannot be completed.
         async with aiosqlite.connect('mechbot.db', timeout=10) as conn:
             async with conn.cursor() as cursor:
+                await begin_immediate(conn)
                 pre_player = await get_snowball_player(cursor, ctx.guild.id, ctx.author.id)
+                if _active_shield_until(pre_player, now):
+                    pre_player['shield_until'] = None
+                    await save_snowball_player(cursor, pre_player)
+                await conn.commit()
         if _snowball_count(pre_player['normal_balls'], pre_player['yellow_balls'], pre_player['ice_balls']) <= 0:
             await ctx.respond(_localized(texts['errors']['no_snowballs_attack'], locale), ephemeral=True)
             return
 
         await ctx.defer()
+
+        # Shielded targets cannot be attacked. Nothing is consumed or counted.
+        async with aiosqlite.connect('mechbot.db', timeout=10) as conn:
+            async with conn.cursor() as cursor:
+                pre_defender = await get_snowball_player(cursor, ctx.guild.id, user.id)
+        shield_until = _active_shield_until(pre_defender, now)
+        if shield_until:
+            embed = self._embed(
+                _localized(texts['attack']['shielded_title'], locale),
+                _t(texts['attack']['shielded'], locale,
+                   defender=user.mention,
+                   timestamp=f"<t:{int(shield_until.timestamp())}:t>"),
+                color=discord.Color.from_rgb(130, 200, 255),
+            )
+            await ctx.respond(embed=embed)
+            return
 
         # Self attack special case
         if user.id == ctx.author.id:
@@ -428,6 +466,7 @@ class Snowball(commands.Cog):
                 defender_lost_normal = 0
                 got_point = False
                 freeze_applied = False
+                defender_shielded = False
 
                 if attacker_wins:
                     attacker['wins'] += 1
@@ -455,6 +494,15 @@ class Snowball(commands.Cog):
                     defender['wins'] += 1
                     defender_lost_normal = min(defender['normal_balls'], attacker_power // 2)
                     defender['normal_balls'] -= defender_lost_normal
+
+                defender_left_defenseless = (
+                    _snowball_count(defender['normal_balls'], defender['yellow_balls'], defender['ice_balls']) <= 0
+                    and defender['wall_durability'] <= 0
+                    and defender['wall_inventory'] <= 0
+                )
+                if defender_left_defenseless:
+                    defender['shield_until'] = _fmt_dt(now + SHIELD_DURATION)
+                    defender_shielded = True
 
                 await save_snowball_player(cursor, attacker)
                 await save_snowball_player(cursor, defender)
@@ -505,6 +553,12 @@ class Snowball(commands.Cog):
                 locale,
                 minutes=int(FREEZE_DURATION.total_seconds() // 60),
                 count=defender_lost_normal
+            ))
+        if defender_shielded:
+            details.append(_t(
+                texts['attack']['defender_shielded'],
+                locale,
+                minutes=int(SHIELD_DURATION.total_seconds() // 60),
             ))
         details.append(_localized(texts['attack']['snowballs_lost'], locale))
 
@@ -828,6 +882,57 @@ class Snowball(commands.Cog):
         view = SnowballResetView(self, ctx.author.id, locale)
         await ctx.respond(
             _localized(_texts()['admin_reset']['prompt'], locale), ephemeral=True, view=view
+        )
+
+    @snowball.command(
+        name="admin_shield",
+        description="(Owner) Grant a snowball shield to a user",
+        description_localizations=_discord_localizations(_texts()['admin_shield']['description']),
+    )
+    async def admin_shield(
+        self,
+        ctx,
+        user: discord.Option(
+            discord.Member,
+            description="User to shield",
+            description_localizations=_discord_localizations(_texts()['admin_shield']['options']['user']),
+            required=True,
+        ),
+        minutes: discord.Option(
+            int,
+            description="Shield duration in minutes",
+            description_localizations=_discord_localizations(_texts()['admin_shield']['options']['minutes']),
+            required=True,
+            min_value=1,
+        ),
+    ):
+        if not await self.bot.is_owner(ctx.author):
+            locale = await _locale_for(ctx.author.id)
+            await ctx.respond(_localized(_texts()['admin_shield']['denied'], locale), ephemeral=True)
+            return
+        await ctx.defer(ephemeral=True)
+        locale = await _locale_for(ctx.author.id)
+        now = _now()
+        shield_until = now + timedelta(minutes=minutes)
+
+        async with aiosqlite.connect('mechbot.db', timeout=10) as conn:
+            async with conn.cursor() as cursor:
+                await begin_immediate(conn)
+                player = await get_snowball_player(cursor, ctx.guild.id, user.id)
+                player['shield_until'] = _fmt_dt(shield_until)
+                await save_snowball_player(cursor, player)
+                await conn.commit()
+
+        await ctx.respond(
+            _t(
+                _texts()['admin_shield']['success'],
+                locale,
+                user=user.mention,
+                minutes=minutes,
+                timestamp=f"<t:{int(shield_until.timestamp())}:R>",
+            ),
+            ephemeral=True,
+            allowed_mentions=NO_MENTIONS,
         )
 
 

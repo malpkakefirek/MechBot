@@ -28,7 +28,7 @@ TABLES = {
         'guild_id', 'user_id', 'normal_balls', 'yellow_balls', 'ice_balls',
         'points', 'gathered_total', 'thrown_total', 'attacks_count', 'wins',
         'losses', 'has_shovel', 'wall_inventory', 'wall_durability',
-        'last_gather_at', 'freeze_until',
+        'last_gather_at', 'freeze_until', 'shield_until',
     ),
     'snowball_targets': ('guild_id', 'attacker_id', 'target_id'),
 }
@@ -601,7 +601,7 @@ SNOWBALL_PLAYER_COLUMNS = (
     'guild_id', 'user_id', 'normal_balls', 'yellow_balls', 'ice_balls',
     'points', 'gathered_total', 'thrown_total', 'attacks_count', 'wins',
     'losses', 'has_shovel', 'wall_inventory', 'wall_durability',
-    'last_gather_at', 'freeze_until',
+    'last_gather_at', 'freeze_until', 'shield_until',
 )
 
 
@@ -627,6 +627,7 @@ def _default_snowball_player(guild_id, user_id):
         'wall_durability': 0,
         'last_gather_at': None,
         'freeze_until': None,
+        'shield_until': None,
     }
 
 
@@ -646,8 +647,8 @@ async def save_snowball_player(cursor, player):
         "INSERT INTO snowball_players ("
         "guild_id, user_id, normal_balls, yellow_balls, ice_balls, points, "
         "gathered_total, thrown_total, attacks_count, wins, losses, has_shovel, "
-        "wall_inventory, wall_durability, last_gather_at, freeze_until"
-        ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+        "wall_inventory, wall_durability, last_gather_at, freeze_until, shield_until"
+        ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
         "ON CONFLICT(guild_id, user_id) DO UPDATE SET "
         "normal_balls=excluded.normal_balls, yellow_balls=excluded.yellow_balls, "
         "ice_balls=excluded.ice_balls, points=excluded.points, "
@@ -655,7 +656,7 @@ async def save_snowball_player(cursor, player):
         "attacks_count=excluded.attacks_count, wins=excluded.wins, losses=excluded.losses, "
         "has_shovel=excluded.has_shovel, wall_inventory=excluded.wall_inventory, "
         "wall_durability=excluded.wall_durability, last_gather_at=excluded.last_gather_at, "
-        "freeze_until=excluded.freeze_until",
+        "freeze_until=excluded.freeze_until, shield_until=excluded.shield_until",
         (
             _db_id(player['guild_id']), _db_id(player['user_id']),
             int(player['normal_balls']), int(player['yellow_balls']), int(player['ice_balls']),
@@ -663,7 +664,7 @@ async def save_snowball_player(cursor, player):
             int(player['attacks_count']), int(player['wins']), int(player['losses']),
             1 if player['has_shovel'] else 0,
             int(player['wall_inventory']), int(player['wall_durability']),
-            player['last_gather_at'], player['freeze_until'],
+            player['last_gather_at'], player['freeze_until'], player.get('shield_until'),
         ),
     )
 

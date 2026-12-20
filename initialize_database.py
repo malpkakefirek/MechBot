@@ -121,6 +121,7 @@ TABLE_DEFINITIONS = (
         wall_durability INTEGER NOT NULL DEFAULT 0,
         last_gather_at TEXT,
         freeze_until TEXT,
+        shield_until TEXT,
         PRIMARY KEY (guild_id, user_id)
     )
     """,
@@ -141,11 +142,23 @@ QUOTE_MIGRATIONS = (
     ("color", "ALTER TABLE quotes ADD COLUMN color TEXT NOT NULL DEFAULT 'gold'"),
 )
 
+SNOWBALL_MIGRATIONS = (
+    ("shield_until", "ALTER TABLE snowball_players ADD COLUMN shield_until TEXT"),
+)
+
 
 def _migrate_quote_style_columns(cursor):
     """Add quote style/color columns to databases created by older versions."""
     columns = {row[1] for row in cursor.execute("PRAGMA table_info(quotes)")}
     for column, statement in QUOTE_MIGRATIONS:
+        if column not in columns:
+            cursor.execute(statement)
+
+
+def _migrate_snowball_columns(cursor):
+    """Add newer snowball columns to databases created by older versions."""
+    columns = {row[1] for row in cursor.execute("PRAGMA table_info(snowball_players)")}
+    for column, statement in SNOWBALL_MIGRATIONS:
         if column not in columns:
             cursor.execute(statement)
 
@@ -157,6 +170,7 @@ def create_tables(conn):
         cursor.execute(definition)
     cursor.execute(QUOTE_INDEX)
     _migrate_quote_style_columns(cursor)
+    _migrate_snowball_columns(cursor)
     conn.commit()
     cursor.close()
 

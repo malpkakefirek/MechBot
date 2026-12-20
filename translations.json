@@ -838,6 +838,10 @@
             "next_gather": {
                 "en": "You can gather again {timestamp}.",
                 "pl": "Możesz znowu zbierać {timestamp}."
+            },
+            "shield_gained": {
+                "en": "You are protected by a shield until {timestamp}.",
+                "pl": "Jesteś chroniony przez tarczę do {timestamp}."
             }
         },
         "attack": {
@@ -944,6 +948,18 @@
             "self_lost": {
                 "en": "You lost 1 snowball you used to throw at yourself.",
                 "pl": "Stracono 1 śnieżkę użytą do rzucenia w siebie."
+            },
+            "shielded_title": {
+                "en": "Target Is Shielded",
+                "pl": "Cel Jest Osłonięty"
+            },
+            "shielded": {
+                "en": "{defender} is shielded until {timestamp}. The attack did not happen.",
+                "pl": "{defender} jest osłonięty do {timestamp}. Atak nie doszedł do skutku."
+            },
+            "defender_shielded": {
+                "en": "Defender gained a shield for {minutes} minutes.",
+                "pl": "Obrońca zyskuje tarczę na {minutes} min."
             }
         },
         "wall": {
@@ -1188,6 +1204,30 @@
             "success": {
                 "en": "All snowball data has been reset.",
                 "pl": "Wszystkie dane śnieżek zostały zresetowane."
+            }
+        },
+        "admin_shield": {
+            "description": {
+                "en": "(Owner) Grant a snowball shield to a user",
+                "pl": "(Właściciel) Przyznaj użytkownikowi tarczę śnieżkową"
+            },
+            "denied": {
+                "en": "Owner only.",
+                "pl": "Tylko właściciel."
+            },
+            "options": {
+                "user": {
+                    "en": "User to shield",
+                    "pl": "Użytkownik, którego chcesz osłonić"
+                },
+                "minutes": {
+                    "en": "Shield duration in minutes",
+                    "pl": "Czas trwania tarczy w minutach"
+                }
+            },
+            "success": {
+                "en": "Granted {user} a shield for {minutes, plural, one {# minute} other {# minutes}} ({timestamp}).",
+                "pl": "Przyznano {user} tarczę na {minutes, plural, one {# minutę} few {# minuty} many {# minut} other {# minuty}} ({timestamp})."
             }
         }
     }
