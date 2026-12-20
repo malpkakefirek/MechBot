@@ -21,7 +21,7 @@ AVATAR_LAYOUTS = {
     'attack_win_no_wall.png': {'attacker': (316, 201, 248, 0), 'defender': (1489, 201, 248, 0)},
     'attack_lose_no_wall.png': {'attacker': (316, 201, 248, 0), 'defender': (1489, 201, 248, 0)},
     'attack_tie.png': {'attacker': (316, 201, 248, 0), 'defender': (1489, 201, 248, 0)},
-    'attack_self.png': {'player': (365, 100, 170)},
+    'attack_self.png': {'player': (316, 201, 248, 0)},
     # lose_wall: defender moves; avatars go on top.
     'attack_lose_wall.png': {'attacker': (318, 203, 244, 0), 'defender': (1224, 348, 244, 0)},
 }
