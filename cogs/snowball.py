@@ -769,7 +769,7 @@ class Snowball(commands.Cog):
         wall_durability: discord.Option(int, description="Placed wall durability (0-5)", required=False, min_value=0, max_value=5),
         points: discord.Option(int, description="Ranking points", required=False, min_value=0),
     ):
-        if ctx.author.id != 464072576801701898 and not await self.bot.is_owner(ctx.author):
+        if not await self.bot.is_owner(ctx.author):
             await ctx.respond("Owner only.", ephemeral=True)
             return
         await ctx.defer(ephemeral=True)
@@ -820,7 +820,7 @@ class Snowball(commands.Cog):
         description_localizations=_discord_localizations(_texts()['admin_reset']['description']),
     )
     async def admin_reset(self, ctx):
-        if ctx.author.id != 464072576801701898 and not await self.bot.is_owner(ctx.author):
+        if not await self.bot.is_owner(ctx.author):
             locale = await _locale_for(ctx.author.id)
             await ctx.respond(_localized(_texts()['admin_reset']['denied'], locale), ephemeral=True)
             return
