@@ -144,12 +144,12 @@ def _roll_gather(has_shovel):
         can_special = not has_shovel or not special_used
         if can_special:
             roll = random.random()
-            if roll < 0.01:
+            if roll < 0.02:     # 2% chance
                 result['ice'] += 1
                 kinds.append('ice')
                 special_used = True
                 continue
-            if roll < 0.06:
+            if roll < 0.12:     # 10% chance
                 result['yellow'] += 1
                 kinds.append('yellow')
                 special_used = True
