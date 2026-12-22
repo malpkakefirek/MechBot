@@ -748,7 +748,7 @@ class Snowball(commands.Cog):
         attacks = player['attacks_count']
         wins = player['wins']
         losses = player['losses']
-        win_ratio = f"{(wins / attacks * 100):.1f}%" if attacks > 0 else "N/A"
+        win_ratio = f"{(wins / (wins + losses) * 100):.1f}%" if (wins + losses) > 0 else "N/A"
         rank_text = f"#{rank}" if rank else _localized(texts['stats']['unranked'], locale)
 
         desc = _t(
