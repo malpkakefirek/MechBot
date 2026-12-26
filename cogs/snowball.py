@@ -28,7 +28,7 @@ GATHER_COOLDOWN = timedelta(minutes=5)
 FREEZE_DURATION = timedelta(minutes=5)
 SHIELD_DURATION = timedelta(minutes=30)
 GATHER_HOUR_START = 12
-GATHER_HOUR_END = 22
+GATHER_HOUR_END = 21
 WALL_COST = 5
 SHOVEL_COST_ICE = 2
 
